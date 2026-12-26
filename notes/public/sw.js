@@ -9,7 +9,7 @@
  * stale shell, and an offline user must always get one.
  */
 
-const VERSION = 'v1'
+const VERSION = 'v2'
 const SHELL_CACHE = `simply-notes-shell-${VERSION}`
 const ASSET_CACHE = `simply-notes-assets-${VERSION}`
 const OFFLINE_URL = '/'
