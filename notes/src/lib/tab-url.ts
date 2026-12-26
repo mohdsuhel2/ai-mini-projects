@@ -10,12 +10,12 @@
 
 export const TAB_PARAM = 'tab'
 
-export type Tab = 'notes' | 'todos' | 'insights'
+export type Tab = 'notes' | 'todos' | 'insights' | 'travel'
 
 /** Notes is the landing surface. */
 export const DEFAULT_TAB: Tab = 'notes'
 
-const TABS: Tab[] = ['notes', 'todos', 'insights']
+const TABS: Tab[] = ['notes', 'todos', 'insights', 'travel']
 
 function isTab(value: string | null): value is Tab {
   return value !== null && (TABS as string[]).includes(value)
@@ -41,14 +41,18 @@ export function urlForTab(currentUrl: string, tab: Tab, base = 'http://x'): stri
   return `${url.pathname}${url.search}${url.hash}`
 }
 
-export type Mode = 'day' | 'insights' | 'notes'
+export type Mode = 'day' | 'insights' | 'notes' | 'travel'
 
 export function tabToMode(tab: Tab): Mode {
   if (tab === 'notes') return 'notes'
-  return tab === 'insights' ? 'insights' : 'day'
+  if (tab === 'insights') return 'insights'
+  if (tab === 'travel') return 'travel'
+  return 'day'
 }
 
 export function modeToTab(mode: Mode): Tab {
   if (mode === 'notes') return 'notes'
-  return mode === 'insights' ? 'insights' : 'todos'
+  if (mode === 'insights') return 'insights'
+  if (mode === 'travel') return 'travel'
+  return 'todos'
 }

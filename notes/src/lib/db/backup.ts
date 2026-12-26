@@ -1,20 +1,35 @@
 import { db, SETTINGS_KEY } from '@/lib/db/database'
 import { buildDefaultCategories } from '@/lib/db/default-categories'
 import { now } from '@/lib/db/records'
-import type { Activity, BackupFile, Category, Folder, Note, Settings, Todo } from '@/types'
+import type {
+  Activity,
+  BackupFile,
+  Category,
+  Folder,
+  Note,
+  Settings,
+  Todo,
+  Trip,
+  TripExpense,
+  TripMember,
+} from '@/types'
 
 export const BACKUP_FORMAT = 'simply-notes-backup'
-export const BACKUP_VERSION = 2
+export const BACKUP_VERSION = 3
 
 export async function exportBackup(): Promise<BackupFile> {
-  const [todos, activities, categories, settings, notes, folders] = await Promise.all([
-    db().todos.toArray(),
-    db().activities.toArray(),
-    db().categories.toArray(),
-    db().settings.toArray(),
-    db().notes.toArray(),
-    db().folders.toArray(),
-  ])
+  const [todos, activities, categories, settings, notes, folders, trips, tripMembers, tripExpenses] =
+    await Promise.all([
+      db().todos.toArray(),
+      db().activities.toArray(),
+      db().categories.toArray(),
+      db().settings.toArray(),
+      db().notes.toArray(),
+      db().folders.toArray(),
+      db().trips.toArray(),
+      db().tripMembers.toArray(),
+      db().tripExpenses.toArray(),
+    ])
 
   return {
     format: BACKUP_FORMAT,
@@ -26,8 +41,11 @@ export async function exportBackup(): Promise<BackupFile> {
       categories: categories.length,
       notes: notes.length,
       folders: folders.length,
+      trips: trips.length,
+      tripMembers: tripMembers.length,
+      tripExpenses: tripExpenses.length,
     },
-    data: { todos, activities, categories, settings, notes, folders },
+    data: { todos, activities, categories, settings, notes, folders, trips, tripMembers, tripExpenses },
   }
 }
 
@@ -74,6 +92,9 @@ export function parseBackup(raw: string): BackupFile {
   // Absent in version 1 backups, which must still import cleanly.
   const notes = expectArray<Note>(data.notes, 'notes')
   const folders = expectArray<Folder>(data.folders, 'folders')
+  const trips = expectArray<Trip>(data.trips, 'trips')
+  const tripMembers = expectArray<TripMember>(data.tripMembers, 'tripMembers')
+  const tripExpenses = expectArray<TripExpense>(data.tripExpenses, 'tripExpenses')
 
   for (const todo of todos) {
     if (typeof todo.id !== 'string' || typeof todo.title !== 'string') {
@@ -91,7 +112,7 @@ export function parseBackup(raw: string): BackupFile {
     version: candidate.version,
     exportedAt: typeof candidate.exportedAt === 'string' ? candidate.exportedAt : '',
     counts: candidate.counts ?? {},
-    data: { todos, activities, categories, settings, notes, folders },
+    data: { todos, activities, categories, settings, notes, folders, trips, tripMembers, tripExpenses },
   }
 }
 
@@ -109,12 +130,23 @@ export interface ImportResult {
  * last, which is also the rule a future cloud sync will need.
  */
 export async function importBackup(backup: BackupFile, mode: ImportMode): Promise<ImportResult> {
-  const { todos, activities, categories, settings, notes, folders } = backup.data
+  const { todos, activities, categories, settings, notes, folders, trips, tripMembers, tripExpenses } =
+    backup.data
 
   // Dexie's varargs form caps at five tables; the array form has no limit.
   await db().transaction(
     'rw',
-    [db().todos, db().activities, db().categories, db().settings, db().notes, db().folders],
+    [
+      db().todos,
+      db().activities,
+      db().categories,
+      db().settings,
+      db().notes,
+      db().folders,
+      db().trips,
+      db().tripMembers,
+      db().tripExpenses,
+    ],
     async () => {
       if (mode === 'replace') {
         await Promise.all([
@@ -124,8 +156,14 @@ export async function importBackup(backup: BackupFile, mode: ImportMode): Promis
           db().settings.clear(),
           db().notes.clear(),
           db().folders.clear(),
+          db().trips.clear(),
+          db().tripMembers.clear(),
+          db().tripExpenses.clear(),
         ])
         await db().categories.bulkPut(categories)
+        await db().trips.bulkPut(trips)
+        await db().tripMembers.bulkPut(tripMembers)
+        await db().tripExpenses.bulkPut(tripExpenses)
         await db().todos.bulkPut(todos)
         await db().activities.bulkPut(activities)
         await db().settings.bulkPut(settings)
@@ -135,6 +173,13 @@ export async function importBackup(backup: BackupFile, mode: ImportMode): Promis
       }
 
       await mergeNewest((id) => db().categories.get(id), (rows) => db().categories.bulkPut(rows), categories)
+      await mergeNewest((id) => db().trips.get(id), (rows) => db().trips.bulkPut(rows), trips)
+      await mergeNewest((id) => db().tripMembers.get(id), (rows) => db().tripMembers.bulkPut(rows), tripMembers)
+      await mergeNewest(
+        (id) => db().tripExpenses.get(id),
+        (rows) => db().tripExpenses.bulkPut(rows),
+        tripExpenses,
+      )
       await mergeNewest((id) => db().todos.get(id), (rows) => db().todos.bulkPut(rows), todos)
       await mergeNewest((id) => db().activities.get(id), (rows) => db().activities.bulkPut(rows), activities)
       await mergeNewest((id) => db().folders.get(id), (rows) => db().folders.bulkPut(rows), folders)
@@ -184,6 +229,9 @@ export async function clearAllData(): Promise<void> {
       db().timer,
       db().notes,
       db().folders,
+      db().trips,
+      db().tripMembers,
+      db().tripExpenses,
     ],
     async () => {
       await Promise.all([
@@ -194,6 +242,9 @@ export async function clearAllData(): Promise<void> {
         db().timer.clear(),
         db().notes.clear(),
         db().folders.clear(),
+        db().trips.clear(),
+        db().tripMembers.clear(),
+        db().tripExpenses.clear(),
       ])
       await db().categories.bulkAdd(buildDefaultCategories(stamp))
       await db().settings.add({

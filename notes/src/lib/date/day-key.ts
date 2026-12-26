@@ -39,6 +39,11 @@ export function daysBetween(day: DayKey, reference: DayKey): number {
   return Math.round(ms / 86_400_000)
 }
 
+/** Negative when `a` is before `b` on the calendar. */
+export function compareDayKeys(a: DayKey, b: DayKey): number {
+  return daysBetween(a, b)
+}
+
 /** The upcoming Saturday, or today when today is already the weekend. */
 export function weekendKey(now: Date = new Date()): DayKey {
   const dow = now.getDay() // 0 Sun … 6 Sat

@@ -20,6 +20,7 @@ interface RailItem {
  */
 const ITEMS: RailItem[] = [
   { mode: 'day', label: 'Tasks', icon: surfaceNavIcons.day },
+  { mode: 'travel', label: 'Travel', icon: surfaceNavIcons.travel },
   { mode: 'insights', label: 'Insights', icon: surfaceNavIcons.insights },
   { mode: 'notes', label: 'Notes', icon: surfaceNavIcons.notes },
 ]

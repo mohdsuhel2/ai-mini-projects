@@ -27,6 +27,12 @@ import {
   type WeekdayLoad,
 } from '@/features/analytics/insights'
 import { listFolders, listNotes, notesPinnedForDay } from '@/features/notes/api'
+import {
+  getTrip,
+  listExpensesForTrip,
+  listMembersForTrip,
+  listTrips,
+} from '@/features/travel/api'
 import { buildWeeklyReview, type WeeklyReview } from '@/features/analytics/review'
 import { buildFolderTree, rootNotes } from '@/features/notes/tree'
 import type {
@@ -41,6 +47,9 @@ import type {
   Settings,
   TimerState,
   Todo,
+  Trip,
+  TripExpense,
+  TripMember,
 } from '@/types'
 
 /**
@@ -245,4 +254,25 @@ export function useWeeklyReview(range: RangeId): WeeklyReview | undefined {
     if (!activities || !todos) return undefined
     return buildWeeklyReview(todos, activities, days, today)
   }, [activities, todos, days, today])
+}
+
+export function useTrips(): Trip[] | undefined {
+  return useLiveQuery(() => listTrips(), [])
+}
+
+export interface TripBundle {
+  trip: Trip | undefined
+  members: TripMember[]
+  expenses: TripExpense[]
+}
+
+export function useTripBundle(tripId: Id): TripBundle | undefined {
+  return useLiveQuery(async () => {
+    const [trip, members, expenses] = await Promise.all([
+      getTrip(tripId),
+      listMembersForTrip(tripId),
+      listExpensesForTrip(tripId),
+    ])
+    return { trip, members, expenses }
+  }, [tripId])
 }

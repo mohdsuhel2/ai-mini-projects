@@ -1,5 +1,16 @@
 import Dexie, { type EntityTable } from 'dexie'
-import type { Activity, Category, Folder, Note, Settings, TimerState, Todo } from '@/types'
+import type {
+  Activity,
+  Category,
+  Folder,
+  Note,
+  Settings,
+  TimerState,
+  Todo,
+  Trip,
+  TripExpense,
+  TripMember,
+} from '@/types'
 import { buildDefaultCategories } from './default-categories'
 
 export const SETTINGS_KEY = 'settings'
@@ -13,6 +24,9 @@ export class SimplyNotesDatabase extends Dexie {
   timer!: EntityTable<TimerState, 'id'>
   notes!: EntityTable<Note, 'id'>
   folders!: EntityTable<Folder, 'id'>
+  trips!: EntityTable<Trip, 'id'>
+  tripMembers!: EntityTable<TripMember, 'id'>
+  tripExpenses!: EntityTable<TripExpense, 'id'>
 
   constructor() {
     super('simply-notes')
@@ -47,6 +61,20 @@ export class SimplyNotesDatabase extends Dexie {
       timer: 'id',
       notes: 'id, folderId, pinnedDay, updatedAt',
       folders: 'id, parentId, order',
+    })
+
+    // v4: group travel spend — trips, travellers, and daily expenses.
+    this.version(4).stores({
+      todos: 'id, plannedDate, status, categoryId, order, updatedAt, linkedNoteId, [status+plannedDate]',
+      activities: 'id, date, categoryId, source, todoId, updatedAt',
+      categories: 'id, name, scope, order',
+      settings: 'id',
+      timer: 'id',
+      notes: 'id, folderId, pinnedDay, updatedAt',
+      folders: 'id, parentId, order',
+      trips: 'id, updatedAt',
+      tripMembers: 'id, tripId, order, updatedAt',
+      tripExpenses: 'id, tripId, date, updatedAt',
     })
 
     this.on('populate', () => {

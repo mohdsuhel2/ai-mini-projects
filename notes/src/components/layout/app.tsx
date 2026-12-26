@@ -7,6 +7,7 @@ import { SideRail } from './side-rail'
 import { PlanPane } from '@/components/todo/plan-pane'
 import { NotesPane } from '@/components/notes/notes-pane'
 import { InsightsPane } from '@/components/insights/insights-pane'
+import { TravelPane } from '@/components/travel/travel-pane'
 import { TodayPane } from './today-pane'
 import { FocusTimer } from '@/components/timer/focus-timer'
 import { QuickAdd } from '@/components/quick-add/quick-add'
@@ -106,6 +107,7 @@ function Workspace() {
         <FocusTimer className="mb-5" />
 
         {mode === 'notes' && <NotesPane />}
+        {mode === 'travel' && <TravelPane />}
         {mode === 'insights' && <InsightsPane />}
 
         {mode === 'day' && !isWide && (

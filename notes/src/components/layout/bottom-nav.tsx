@@ -17,20 +17,22 @@ export function BottomNav({ openCount }: { openCount: number }) {
       aria-label="Sections"
       className="fixed inset-x-0 bottom-0 z-40 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:hidden"
     >
-      <div className="mx-auto flex h-[4.25rem] max-w-md items-center justify-around rounded-2xl border border-line bg-surface/95 px-2 shadow-pop backdrop-blur-xl">
+      <div className="mx-auto flex h-[4.25rem] max-w-lg items-center justify-between gap-0.5 rounded-2xl border border-line bg-surface/95 px-1.5 shadow-pop backdrop-blur-xl">
         <NavButton
           active={mode === 'day'}
           onClick={() => showDay(pane)}
           icon={<surfaceNavIcons.day size="nav" />}
           label="Tasks"
           badge={openCount}
+          compact
         />
 
         <NavButton
-          active={mode === 'insights'}
-          onClick={() => setMode('insights')}
-          icon={<surfaceNavIcons.insights size="nav" />}
-          label="Insights"
+          active={mode === 'travel'}
+          onClick={() => setMode('travel')}
+          icon={<surfaceNavIcons.travel size="nav" />}
+          label="Travel"
+          compact
         />
 
         <AddMenu align="start" side="top">
@@ -53,10 +55,19 @@ export function BottomNav({ openCount }: { openCount: number }) {
         </AddMenu>
 
         <NavButton
+          active={mode === 'insights'}
+          onClick={() => setMode('insights')}
+          icon={<surfaceNavIcons.insights size="nav" />}
+          label="Insights"
+          compact
+        />
+
+        <NavButton
           active={mode === 'notes'}
           onClick={() => setMode('notes')}
           icon={<surfaceNavIcons.notes size="nav" />}
           label="Notes"
+          compact
         />
       </div>
     </nav>
@@ -69,12 +80,14 @@ function NavButton({
   icon,
   label,
   badge,
+  compact,
 }: {
   active: boolean
   onClick: () => void
   icon: React.ReactNode
   label: string
   badge?: number
+  compact?: boolean
 }) {
   return (
     <button
@@ -82,7 +95,8 @@ function NavButton({
       onClick={onClick}
       aria-current={active ? 'page' : undefined}
       className={cn(
-        'relative flex w-[4.25rem] flex-col items-center gap-1 rounded-2xl py-2 transition-colors duration-150',
+        'relative flex flex-col items-center gap-0.5 rounded-2xl py-2 transition-colors duration-150',
+        compact ? 'min-w-0 flex-1 px-0.5' : 'w-[4.25rem] gap-1',
         active ? 'text-accent' : 'text-fg-subtle',
       )}
     >

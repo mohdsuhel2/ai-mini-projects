@@ -132,6 +132,13 @@ export interface Folder {
 
 export type NoteKind = 'document' | 'list'
 
+/** A nested note attached to a list item (shown indented under the parent row). */
+export interface ListNoteSubItem {
+  id: Id
+  text: string
+  createdAt?: Instant
+}
+
 /** One entry inside a list-style note (e.g. a “discuss” board). */
 export interface ListNoteItem {
   id: Id
@@ -144,6 +151,10 @@ export interface ListNoteItem {
   /** Set when the item is marked important. */
   importantAt?: Instant | null
   archivedAt?: Instant | null
+  /** Optional note recorded when the item was marked done. */
+  completionNote?: string | null
+  /** Nested notes shown under this item while it is active. */
+  notes?: ListNoteSubItem[]
 }
 
 export interface Note {
@@ -225,6 +236,50 @@ export interface DailySummary {
   byCategory: CategoryTotal[]
 }
 
+export type TravelSpendCategory =
+  | 'food'
+  | 'travel'
+  | 'stay'
+  | 'shopping'
+  | 'activities'
+  | 'other'
+
+export interface Trip {
+  id: Id
+  name: string
+  /** ISO 4217 code; display only for now. */
+  currency: string
+  createdAt: Instant
+  updatedAt: Instant
+  deletedAt?: Instant | null
+}
+
+export interface TripMember {
+  id: Id
+  tripId: Id
+  name: string
+  order: number
+  createdAt: Instant
+  updatedAt: Instant
+  deletedAt?: Instant | null
+}
+
+export interface TripExpense {
+  id: Id
+  tripId: Id
+  title: string
+  amount: number
+  category: TravelSpendCategory
+  date: DayKey
+  /** Who paid. Null only when the trip has no people yet. */
+  paidByMemberId?: Id | null
+  /** When set, cost is split only across these members; otherwise all members. */
+  splitMemberIds?: Id[] | null
+  createdAt: Instant
+  updatedAt: Instant
+  deletedAt?: Instant | null
+}
+
 export interface BackupFile {
   format: 'simply-notes-backup'
   version: number
@@ -238,5 +293,8 @@ export interface BackupFile {
     /** Absent in version 1 backups; read as empty. */
     notes: Note[]
     folders: Folder[]
+    trips: Trip[]
+    tripMembers: TripMember[]
+    tripExpenses: TripExpense[]
   }
 }

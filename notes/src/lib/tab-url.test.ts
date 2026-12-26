@@ -6,6 +6,7 @@ describe('parseTab', () => {
     expect(parseTab('?tab=notes')).toBe('notes')
     expect(parseTab('?tab=todos')).toBe('todos')
     expect(parseTab('?tab=insights')).toBe('insights')
+    expect(parseTab('?tab=travel')).toBe('travel')
   })
 
   it('defaults to Notes when the parameter is absent', () => {
@@ -52,6 +53,7 @@ describe('tab and mode map to each other', () => {
     ['notes', 'notes'],
     ['todos', 'day'],
     ['insights', 'insights'],
+    ['travel', 'travel'],
   ] as const)('%s tab is the %s mode', (tab, mode) => {
     expect(tabToMode(tab)).toBe(mode)
     expect(modeToTab(mode)).toBe(tab)

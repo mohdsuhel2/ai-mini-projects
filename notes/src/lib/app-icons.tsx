@@ -32,6 +32,7 @@ import {
   List,
   ListOrdered,
   ListTodo,
+  Luggage,
   Lock,
   Monitor,
   Moon,
@@ -143,6 +144,7 @@ export const LayoutListIcon = lineIcon(LayoutList)
 export const ListIcon = lineIcon(List)
 export const ListOrderedIcon = lineIcon(ListOrdered)
 export const ListTodoIcon = lineIcon(ListTodo)
+export const LuggageIcon = lineIcon(Luggage)
 export const LockIcon = lineIcon(Lock)
 export const MonitorIcon = lineIcon(Monitor)
 export const MoonIcon = lineIcon(Moon)
@@ -167,9 +169,10 @@ export const UploadIcon = lineIcon(Upload)
 export const WifiOffIcon = lineIcon(WifiOff)
 export const XIcon = lineIcon(X)
 
-/** Surface navigation — Tasks, Insights, Notes. */
+/** Surface navigation — Tasks, Travel, Insights, Notes. */
 export const surfaceNavIcons = {
   day: ListTodoIcon,
+  travel: LuggageIcon,
   insights: ChartNoAxesColumnIcon,
   notes: NotebookPenIcon,
 } as const
