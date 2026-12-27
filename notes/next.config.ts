@@ -17,6 +17,10 @@ const nextConfig: NextConfig = {
         source: '/',
         headers: [{ key: 'Cache-Control', value: 'no-cache, must-revalidate' }],
       },
+      {
+        source: '/build-id.txt',
+        headers: [{ key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' }],
+      },
     ]
   },
 }

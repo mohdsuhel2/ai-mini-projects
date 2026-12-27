@@ -18,6 +18,7 @@ import { SegmentedControl } from '@/components/common/segmented-control'
 import { PaneSkeleton } from '@/components/common/skeleton'
 import { UiProvider, useUi, type Pane } from '@/store/ui-context'
 import { useHotkeys, type Hotkey } from '@/hooks/use-hotkeys'
+import { useDeployPoll } from '@/hooks/use-deploy-poll'
 import { useMounted } from '@/hooks/use-mounted'
 import { useIsWide } from '@/hooks/use-media-query'
 import { useSwipe } from '@/hooks/use-swipe'
@@ -226,6 +227,7 @@ function BootSkeleton() {
 
 export function SimplyNotesApp() {
   const mounted = useMounted()
+  useDeployPoll(mounted)
   if (!mounted) return <BootSkeleton />
 
   return (
