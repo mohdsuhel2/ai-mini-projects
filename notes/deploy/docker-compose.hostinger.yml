@@ -53,7 +53,8 @@ services:
       - |
         set -eu
         apt-get update -qq
-        apt-get install -y -qq git >/dev/null
+        apt-get install -y -qq git curl >/dev/null
+        export MAVEN_OPTS="-Xmx512m"
 
         REPO=https://github.com/mohdsuhel2/ai-mini-projects.git
         SHA=$$(git ls-remote "$$REPO" main | cut -f1)
@@ -64,7 +65,7 @@ services:
           rm -rf /srv/app
           git clone --depth 1 --branch main "$$REPO" /srv/app
           cd /srv/app/notes/backend
-          mvn -q -DskipTests package
+          mvn -q -T1 -DskipTests package
           cp target/simply-notes-api-*.jar /srv/app.jar
           echo "$$SHA" > /srv/.built-sha
           echo "api build complete"
@@ -73,11 +74,20 @@ services:
         fi
 
         exec java -jar /srv/app.jar
+    healthcheck:
+      test: ['CMD-SHELL', 'curl -fsS http://127.0.0.1:8086/actuator/health || exit 1']
+      interval: 15s
+      timeout: 5s
+      retries: 40
+      start_period: 900s
 
   simply-notes:
     image: node:22-alpine
     container_name: simply-notes-web
     restart: unless-stopped
+    depends_on:
+      simply-notes-api:
+        condition: service_healthy
     ports:
       - '127.0.0.1:8085:3000'
     environment:
@@ -108,6 +118,7 @@ services:
           cd /srv/app/notes
           npm ci --include=dev --no-audit --no-fund
           export NEXT_PUBLIC_NOTES_API_URL="$${NEXT_PUBLIC_NOTES_API_URL:-}"
+          export NODE_OPTIONS="--max-old-space-size=1200"
           NEXT_PUBLIC_APP_BUILD_ID="$$SHA" npm run build
           cp -r public .next/standalone/public
           cp -r .next/static .next/standalone/.next/static
