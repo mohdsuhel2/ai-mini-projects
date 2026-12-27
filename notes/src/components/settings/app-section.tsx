@@ -13,7 +13,7 @@ export function AppSection() {
       <h3 className="text-[13px] font-semibold text-fg">App update</h3>
       <p className="text-[12.5px] leading-relaxed text-fg-muted">
         If the screen still looks old after we ship changes — especially on a phone home-screen icon —
-        use this once. Your tasks, notes, and travel data stay on this device.
+        use this once if the app still looks outdated. Your tasks, notes, and travel data stay on this device.
       </p>
       <Button
         size="sm"
