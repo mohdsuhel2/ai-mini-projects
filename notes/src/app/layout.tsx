@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { Inter } from 'next/font/google'
 import { SITE, SITE_URL, FAQ } from '@/lib/site'
 import { Analytics } from '@/components/system/analytics'
+import { BuildRefreshScript } from '@/components/system/build-refresh-script'
 import { ServiceWorker } from '@/components/system/service-worker'
 import { ThemeScript } from '@/components/system/theme-script'
 import './globals.css'
@@ -106,6 +107,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" suppressHydrationWarning className={inter.variable}>
       <head>
         <ThemeScript />
+        <BuildRefreshScript />
         <script
           type="application/ld+json"
           // Static, author-controlled JSON. No user content reaches this.

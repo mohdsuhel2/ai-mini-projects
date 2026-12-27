@@ -44,6 +44,7 @@ import {
   Plus,
   Quote,
   Repeat,
+  RefreshCw,
   Search,
   Settings2,
   Sparkles,
@@ -155,6 +156,7 @@ export const PinIcon = lineIcon(Pin)
 export const PlayIcon = lineIcon(Play)
 export const PlusIcon = lineIcon(Plus)
 export const QuoteIcon = lineIcon(Quote)
+export const RefreshCwIcon = lineIcon(RefreshCw)
 export const RepeatIcon = lineIcon(Repeat)
 export const SearchIcon = lineIcon(Search)
 export const Settings2Icon = lineIcon(Settings2)

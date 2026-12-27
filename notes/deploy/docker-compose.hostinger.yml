@@ -55,7 +55,7 @@ services:
           # which is where Tailwind and TypeScript live, so the build fails
           # without them.
           npm ci --include=dev --no-audit --no-fund
-          npm run build
+          NEXT_PUBLIC_APP_BUILD_ID="$$SHA" npm run build
           # server.js does not copy these itself.
           cp -r public .next/standalone/public
           cp -r .next/static .next/standalone/.next/static

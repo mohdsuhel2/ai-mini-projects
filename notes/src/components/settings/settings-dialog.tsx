@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { BellIcon, MonitorIcon, MoonIcon, SunIcon } from '@/lib/app-icons'
 import { Dialog } from '@/components/common/dialog'
+import { AppSection } from './app-section'
 import { DataSection } from './data-section'
 import { useTheme } from '@/hooks/use-theme'
 import { useSettings } from '@/hooks/use-data'
@@ -111,6 +112,8 @@ export function SettingsDialog() {
             </span>
           </label>
         </section>
+
+        <AppSection />
 
         <DataSection />
 

@@ -1,0 +1,1 @@
+export const BUILD_STORAGE_KEY = 'simply-notes:build'

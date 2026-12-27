@@ -1,19 +1,14 @@
 /*
  * Simply Notes service worker.
  *
- * The app's data never leaves IndexedDB, so there is nothing to sync here — the
- * only job is making the shell available without a network.
- *
- * Hashed build assets are immutable, so they are cache-first. Navigations are
- * network-first with a short timeout: an online user must never be served a
- * stale shell, and an offline user must always get one.
+ * Data stays in IndexedDB — this file only makes the shell work offline.
+ * Build assets are network-first so phones pick up new releases while online.
  */
 
-const VERSION = 'v2'
+const VERSION = 'v3'
 const SHELL_CACHE = `simply-notes-shell-${VERSION}`
 const ASSET_CACHE = `simply-notes-assets-${VERSION}`
 const OFFLINE_URL = '/'
-const NAVIGATION_TIMEOUT_MS = 3000
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -40,6 +35,10 @@ self.addEventListener('activate', (event) => {
   )
 })
 
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting()
+})
+
 function isImmutableAsset(url) {
   return url.pathname.startsWith('/_next/static/')
 }
@@ -48,36 +47,19 @@ function isStaticAsset(url) {
   return /\.(?:png|svg|ico|webp|woff2?|json|webmanifest)$/.test(url.pathname)
 }
 
-async function networkFirstNavigation(request) {
-  const cache = await caches.open(SHELL_CACHE)
+async function networkFirst(request, cacheName, { offlineFallback } = {}) {
+  const cache = await caches.open(cacheName)
   try {
-    const response = await Promise.race([
-      fetch(request),
-      new Promise((_, reject) =>
-        setTimeout(() => reject(new Error('timeout')), NAVIGATION_TIMEOUT_MS),
-      ),
-    ])
-    if (response && response.ok) cache.put(OFFLINE_URL, response.clone())
+    const response = await fetch(request, { cache: 'no-store' })
+    if (response && response.ok) cache.put(request, response.clone())
     return response
   } catch {
-    return (await cache.match(request)) || (await cache.match(OFFLINE_URL)) || Response.error()
+    const cached = (await cache.match(request)) || (offlineFallback ? await cache.match(offlineFallback) : null)
+    if (cached) return cached
+    return Response.error()
   }
 }
 
-async function cacheFirst(request, cacheName) {
-  const cache = await caches.open(cacheName)
-  const cached = await cache.match(request)
-  if (cached) return cached
-  const response = await fetch(request)
-  if (response && response.ok) cache.put(request, response.clone())
-  return response
-}
-
-/*
- * Tapping a reminder should land you in the app, not in a second copy of it.
- * An already-open window is focused where the browser allows it; otherwise one
- * is opened.
- */
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
   event.waitUntil(
@@ -97,16 +79,11 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return
 
   if (request.mode === 'navigate') {
-    event.respondWith(networkFirstNavigation(request))
+    event.respondWith(networkFirst(request, SHELL_CACHE, { offlineFallback: OFFLINE_URL }))
     return
   }
 
-  if (isImmutableAsset(url)) {
-    event.respondWith(cacheFirst(request, ASSET_CACHE))
-    return
-  }
-
-  if (isStaticAsset(url)) {
-    event.respondWith(cacheFirst(request, ASSET_CACHE).catch(() => fetch(request)))
+  if (isImmutableAsset(url) || isStaticAsset(url)) {
+    event.respondWith(networkFirst(request, ASSET_CACHE))
   }
 })
