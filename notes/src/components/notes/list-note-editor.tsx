@@ -6,25 +6,31 @@ import {
   ArrowDownLeftIcon,
   ChevronLeftIcon,
   EllipsisIcon,
+  FileTextIcon,
   GripVerticalIcon,
   ICON_STROKE_STRONG,
   ListTodoIcon,
+  PenLineIcon,
   PinIcon,
   StarIcon,
   Trash2Icon,
+  XIcon,
 } from '@/lib/app-icons'
 import { Checkbox } from '@/components/common/checkbox'
 import { IconButton } from '@/components/common/icon-button'
 import { Popover, PopoverItem } from '@/components/common/popover'
 import {
   addListItem,
+  addListItemSubNote,
   archiveListItem,
   deleteListItem,
+  deleteListItemSubNote,
   reorderListItem,
   restoreListItem,
   restoreListItemSnapshot,
   toggleListItemImportant,
   toggleListItemPin,
+  updateListItemSubNote,
   updateListItemText,
   updateNote,
 } from '@/features/notes/api'
@@ -32,6 +38,7 @@ import { promoteListItemToTodo } from '@/features/todos/api'
 import { LinkChip } from '@/components/common/link-chip'
 import { LinkifiedText } from '@/components/common/linkified-text'
 import { LinkedTodosPanel } from '@/components/notes/linked-todos-panel'
+import { ArchiveMenu } from '@/components/notes/archive-menu'
 import { NoteDayPin } from '@/components/notes/note-day-pin'
 import { useTodosLinkedToNote } from '@/hooks/use-data'
 import { shiftDay, todayKey } from '@/lib/date/day-key'
@@ -231,7 +238,7 @@ export function ListNoteEditor({ note, folders, onBack }: ListNoteEditorProps) {
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <p className="text-[12px] text-fg-subtle">
-              Use ⋯ for pin, important, add to plan, or delete. Drag within each section to reorder.
+              Use ⋯ to edit, add nested notes, pin, or add to plan. Drag within each section to reorder.
             </p>
             <NoteDayPin note={note} />
           </div>
@@ -261,7 +268,8 @@ export function ListNoteEditor({ note, folders, onBack }: ListNoteEditorProps) {
                 layoutShiftY={pinnedLayoutShiftById.get(item.id) ?? 0}
                 reordering={pinnedDraggingId != null}
                 actionLabel={`Mark done: ${previewLabel(item.text)}`}
-                onToggle={() => void archiveListItem(note.id, item.id)}
+                noteId={note.id}
+                onArchive={(completionNote) => void archiveListItem(note.id, item.id, completionNote)}
                 onTogglePin={() => void toggleListItemPin(note.id, item.id)}
                 onToggleImportant={() => void toggleListItemImportant(note.id, item.id)}
                 onAddToToday={() => void handlePromoteItem(item, todayKey())}
@@ -297,7 +305,8 @@ export function ListNoteEditor({ note, folders, onBack }: ListNoteEditorProps) {
               layoutShiftY={unpinnedLayoutShiftById.get(item.id) ?? 0}
               reordering={unpinnedDraggingId != null}
               actionLabel={`Mark done: ${previewLabel(item.text)}`}
-              onToggle={() => void archiveListItem(note.id, item.id)}
+              noteId={note.id}
+              onArchive={(completionNote) => void archiveListItem(note.id, item.id, completionNote)}
               onTogglePin={() => void toggleListItemPin(note.id, item.id)}
               onToggleImportant={() => void toggleListItemImportant(note.id, item.id)}
               onAddToToday={() => void handlePromoteItem(item, todayKey())}
@@ -354,7 +363,7 @@ function ListSection({
       <ul
         aria-label={label}
         className={cn(
-          'overflow-hidden rounded-2xl border border-card-line bg-surface shadow-[0_1px_0_rgba(15,23,42,0.04)]',
+          'rounded-2xl border border-card-line bg-surface shadow-[0_1px_0_rgba(15,23,42,0.04)]',
           variant === 'pinned' && 'border-[var(--tone-line)] bg-[var(--tone-wash)]',
         )}
       >
@@ -592,8 +601,243 @@ function ListItemEditRow({
   )
 }
 
+function SubNoteField({
+  fieldId,
+  draft,
+  onDraftChange,
+  inputRef,
+  placeholder,
+  autoFocus,
+  onSubmit,
+  onBlur,
+  onKeyDown,
+}: {
+  fieldId: string
+  draft: string
+  onDraftChange: (value: string) => void
+  inputRef: RefObject<HTMLTextAreaElement | null>
+  placeholder: string
+  autoFocus?: boolean
+  onSubmit: () => void
+  onBlur?: () => void
+  onKeyDown?: (event: React.KeyboardEvent<HTMLTextAreaElement>) => void
+}) {
+  const resize = useCallback(() => {
+    const node = inputRef.current
+    if (!node) return
+    node.style.height = 'auto'
+    node.style.height = `${Math.min(node.scrollHeight, 72)}px`
+  }, [inputRef])
+
+  useEffect(() => {
+    resize()
+  }, [draft, resize])
+
+  useEffect(() => {
+    if (!autoFocus) return
+    const node = inputRef.current
+    if (!node) return
+    node.focus()
+    node.setSelectionRange(node.value.length, node.value.length)
+    resize()
+  }, [autoFocus, inputRef, resize])
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault()
+        onSubmit()
+      }}
+      className="py-1"
+    >
+      <label htmlFor={fieldId} className="sr-only">
+        Nested note
+      </label>
+      <textarea
+        ref={inputRef}
+        id={fieldId}
+        value={draft}
+        rows={1}
+        enterKeyHint="done"
+        placeholder={placeholder}
+        onBlur={onBlur}
+        onChange={(event) => onDraftChange(event.target.value)}
+        onKeyDown={onKeyDown}
+        className="block w-full resize-none overflow-y-auto bg-transparent py-0.5 text-[12px] leading-[1.35] text-fg outline-none placeholder:text-fg-faint"
+      />
+    </form>
+  )
+}
+
+function ListItemSubNoteRow({
+  noteId,
+  itemId,
+  entry,
+  onDelete,
+}: {
+  noteId: Id
+  itemId: Id
+  entry: { id: Id; text: string }
+  onDelete: () => void
+}) {
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState(entry.text)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
+
+  async function save() {
+    const next = draft.trim()
+    if (!next) {
+      await deleteListItemSubNote(noteId, itemId, entry.id)
+      onDelete()
+      return
+    }
+    if (next !== entry.text) {
+      await updateListItemSubNote(noteId, itemId, entry.id, next)
+    }
+    setEditing(false)
+  }
+
+  if (editing) {
+    return (
+      <li className="py-0.5">
+        <SubNoteField
+          fieldId={`subnote-${entry.id}`}
+          draft={draft}
+          onDraftChange={setDraft}
+          inputRef={inputRef}
+          placeholder="Note…"
+          autoFocus
+          onSubmit={() => void save()}
+          onBlur={() => void save()}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              event.preventDefault()
+              setDraft(entry.text)
+              setEditing(false)
+            }
+            if (event.key === 'Enter' && !event.shiftKey) {
+              event.preventDefault()
+              void save()
+            }
+          }}
+        />
+      </li>
+    )
+  }
+
+  return (
+    <li className="group/sub flex items-start gap-1.5 py-0.5">
+      <span aria-hidden="true" className="mt-[0.45rem] w-2 shrink-0 text-center text-[10px] leading-none text-fg-faint">
+        ·
+      </span>
+      <button
+        type="button"
+        onClick={() => setEditing(true)}
+        className="min-w-0 flex-1 rounded px-0.5 py-0.5 text-left transition-colors hover:bg-bg-sunk/60"
+        aria-label={`Edit note: ${previewLabel(entry.text)}`}
+      >
+        <LinkifiedText
+          text={entry.text}
+          className="block text-[12px] leading-[1.35] text-fg-muted"
+        />
+      </button>
+      <button
+        type="button"
+        aria-label={`Delete note “${previewLabel(entry.text)}”`}
+        onClick={() => void deleteListItemSubNote(noteId, itemId, entry.id).then(onDelete)}
+        className={cn(
+          'mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded text-fg-faint',
+          'opacity-0 transition-opacity hover:bg-bg-sunk hover:text-danger group-hover/sub:opacity-100',
+        )}
+      >
+        <XIcon size="xs" />
+      </button>
+    </li>
+  )
+}
+
+function ListItemSubNotes({
+  noteId,
+  itemId,
+  notes,
+  adding,
+  onAdded,
+  onCancelAdd,
+}: {
+  noteId: Id
+  itemId: Id
+  notes: ListNoteItem['notes']
+  adding: boolean
+  onAdded: () => void
+  onCancelAdd: () => void
+}) {
+  const [draft, setDraft] = useState('')
+  const inputRef = useRef<HTMLTextAreaElement>(null)
+  const entries = notes ?? []
+
+  async function commit() {
+    const text = draft.trim()
+    if (!text) {
+      onCancelAdd()
+      return
+    }
+    await addListItemSubNote(noteId, itemId, text)
+    setDraft('')
+    onAdded()
+  }
+
+  if (entries.length === 0 && !adding) return null
+
+  return (
+    <ul
+      className={cn(
+        'mb-1.5 ml-[2.15rem] border-l border-line/40 pl-2.5 pr-2.5 sm:ml-[2.35rem]',
+        entries.length > 0 && adding && 'pb-0.5',
+      )}
+    >
+      {entries.map((entry) => (
+        <ListItemSubNoteRow
+          key={entry.id}
+          noteId={noteId}
+          itemId={itemId}
+          entry={entry}
+          onDelete={() => {}}
+        />
+      ))}
+      {adding && (
+        <li className="py-0.5">
+          <SubNoteField
+            fieldId={`subnote-add-${itemId}`}
+            draft={draft}
+            onDraftChange={setDraft}
+            inputRef={inputRef}
+            placeholder="Note…"
+            autoFocus
+            onSubmit={() => void commit()}
+            onBlur={() => {
+              if (!draft.trim()) onCancelAdd()
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                event.preventDefault()
+                setDraft('')
+                onCancelAdd()
+              }
+              if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault()
+                void commit()
+              }
+            }}
+          />
+        </li>
+      )}
+    </ul>
+  )
+}
+
 function ListItemRow({
   item,
+  noteId,
   rowRef,
   done = false,
   editing = false,
@@ -605,6 +849,7 @@ function ListItemRow({
   reordering = false,
   actionLabel,
   onToggle,
+  onArchive,
   onTogglePin,
   onToggleImportant,
   onAddToToday,
@@ -617,6 +862,7 @@ function ListItemRow({
   onGripPointerDown,
 }: {
   item: ListNoteItem
+  noteId?: Id
   rowRef?: (node: HTMLLIElement | null) => void
   done?: boolean
   editing?: boolean
@@ -627,7 +873,8 @@ function ListItemRow({
   layoutShiftY?: number
   reordering?: boolean
   actionLabel: string
-  onToggle: () => void
+  onToggle?: () => void
+  onArchive?: (completionNote: string | null) => void
   onTogglePin?: () => void
   onToggleImportant?: () => void
   onAddToToday?: () => void
@@ -641,10 +888,13 @@ function ListItemRow({
 }) {
   const { showDay } = useUi()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [archiveOpen, setArchiveOpen] = useState(false)
+  const [addingNote, setAddingNote] = useState(false)
   const pinned = isItemPinned(item)
   const important = isItemImportant(item)
   const createdLabel = formatInstantStamp(item.createdAt)
   const label = previewLabel(item.text)
+  const subNotes = item.notes ?? []
 
   if (editing) {
     return (
@@ -653,6 +903,31 @@ function ListItemRow({
       </li>
     )
   }
+
+  const checkbox =
+    done || !onArchive ? (
+      <Checkbox
+        checked={done}
+        onChange={() => onToggle?.()}
+        label={actionLabel}
+        className="mt-0.5"
+      />
+    ) : (
+      <ArchiveMenu
+        open={archiveOpen}
+        onOpenChange={setArchiveOpen}
+        onArchive={onArchive}
+        itemLabel={item.text}
+        trigger={
+          <Checkbox
+            checked={false}
+            onChange={() => setArchiveOpen(true)}
+            label={actionLabel}
+            className="mt-0.5"
+          />
+        }
+      />
+    )
 
   return (
     <li
@@ -665,8 +940,7 @@ function ListItemRow({
             : undefined
       }
       className={cn(
-        'group/row relative flex items-start gap-2 border-b border-line py-2.5 last:border-b-0 sm:py-3',
-        important && !done ? 'pl-3 pr-2.5 sm:pl-3.5 sm:pr-3.5' : 'px-2.5 sm:px-3.5',
+        'group/row relative border-b border-line last:border-b-0',
         dragging
           ? 'z-20 touch-none rounded-xl border-transparent bg-surface shadow-pop ring-1 ring-accent/20'
           : cn(
@@ -684,176 +958,211 @@ function ListItemRow({
             : undefined,
       }}
     >
-      {important && !done && (
-        <span
-          data-tone="amber"
-          aria-hidden="true"
-          className="pointer-events-none absolute bottom-2 left-0 top-2 w-[3px] rounded-r-full bg-[var(--tone-solid)]"
+      <div
+        className={cn(
+          'relative flex items-start gap-2 py-2.5 sm:py-3',
+          important && !done ? 'pl-3 pr-2.5 sm:pl-3.5 sm:pr-3.5' : 'px-2.5 sm:px-3.5',
+        )}
+      >
+        {important && !done && (
+          <span
+            data-tone="amber"
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-2 left-0 top-2 w-[3px] rounded-r-full bg-[var(--tone-solid)]"
+          />
+        )}
+
+        {checkbox}
+
+        <div className="min-w-0 flex-1">
+          <div className="rounded-lg py-0.5 text-left text-fg">
+            <LinkifiedText
+              text={item.text}
+              className={cn(
+                'block text-[14px] font-[450] leading-[1.45]',
+                done && 'text-fg-subtle',
+              )}
+            />
+          </div>
+          {done && item.completionNote && (
+            <div className="mt-1.5 w-full min-w-0 rounded-lg bg-bg-sunk/80 px-2.5 py-2 text-[12px] leading-[1.45] text-fg-subtle">
+              <LinkifiedText
+                text={item.completionNote}
+                className="block w-full min-w-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere]"
+              />
+            </div>
+          )}
+          {(createdLabel || linkedTask || (showPinnedBadge && pinned && !done) || subNotes.length > 0) && (
+            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+              {createdLabel && (
+                <time
+                  dateTime={new Date(item.createdAt!).toISOString()}
+                  className="text-[11px] leading-none text-fg-faint"
+                >
+                  Added {createdLabel}
+                </time>
+              )}
+              {linkedTask && !done && (
+                <LinkChip
+                  label={`Open linked task “${linkedTask.title}”`}
+                  onClick={() => showDay('plan')}
+                >
+                  <ListTodoIcon size="xs" aria-hidden="true" />
+                  In plan
+                </LinkChip>
+              )}
+              {showPinnedBadge && pinned && !done && (
+                <span
+                  data-tone="blue"
+                  className="inline-flex rounded-full bg-[var(--tone-bg)] px-2 py-0.5 text-[10px] font-semibold leading-none text-[var(--tone-fg)]"
+                >
+                  Pinned
+                </span>
+              )}
+              {subNotes.length > 0 && !done && (
+                <span className="text-[10px] leading-none text-fg-faint">
+                  · {subNotes.length} note{subNotes.length === 1 ? '' : 's'}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className="flex shrink-0 items-center gap-0.5">
+          <Popover
+            open={menuOpen}
+            onClose={() => setMenuOpen(false)}
+            align="end"
+            side="top"
+            portal
+            trigger={
+              <IconButton
+                label={`Options for “${label}”`}
+                size="sm"
+                onClick={() => setMenuOpen((open) => !open)}
+                aria-haspopup="menu"
+                aria-expanded={menuOpen}
+              >
+                <EllipsisIcon size="md" />
+              </IconButton>
+            }
+          >
+            {!done && (
+              <PopoverItem
+                onClick={() => {
+                  setMenuOpen(false)
+                  onStartEdit()
+                }}
+              >
+                <PenLineIcon size="sm" />
+                Edit item
+              </PopoverItem>
+            )}
+            {!done && noteId && (
+              <PopoverItem
+                onClick={() => {
+                  setMenuOpen(false)
+                  setAddingNote(true)
+                }}
+              >
+                <FileTextIcon size="sm" />
+                Add note
+              </PopoverItem>
+            )}
+            {!done && (onTogglePin || onToggleImportant || onAddToToday) && (
+              <div className="my-1 h-px bg-line" />
+            )}
+            {!done && onTogglePin && (
+              <PopoverItem
+                onClick={() => {
+                  setMenuOpen(false)
+                  onTogglePin()
+                }}
+              >
+                <PinIcon
+                  size="sm"
+                  className={cn(pinned && 'text-accent')}
+                  strokeWidth={pinned ? ICON_STROKE_STRONG : undefined}
+                />
+                {pinned ? 'Unpin' : 'Pin to top'}
+              </PopoverItem>
+            )}
+            {!done && onToggleImportant && (
+              <PopoverItem
+                onClick={() => {
+                  setMenuOpen(false)
+                  onToggleImportant()
+                }}
+              >
+                <StarIcon
+                  size="sm"
+                  className={cn(important && 'text-amber-600')}
+                  strokeWidth={important ? ICON_STROKE_STRONG : undefined}
+                />
+                {important ? 'Remove important' : 'Mark important'}
+              </PopoverItem>
+            )}
+            {!done && onAddToToday && (
+              <PopoverItem
+                onClick={() => {
+                  setMenuOpen(false)
+                  onAddToToday()
+                }}
+              >
+                <ListTodoIcon size="sm" />
+                Add to today
+              </PopoverItem>
+            )}
+            {!done && onAddToTomorrow && (
+              <PopoverItem
+                onClick={() => {
+                  setMenuOpen(false)
+                  onAddToTomorrow()
+                }}
+              >
+                <ListTodoIcon size="sm" />
+                Add to tomorrow
+              </PopoverItem>
+            )}
+            <div className="my-1 h-px bg-line" />
+            <PopoverItem
+              onClick={() => {
+                setMenuOpen(false)
+                onDelete()
+              }}
+              className="text-danger hover:bg-danger-soft"
+            >
+              <Trash2Icon size="sm" />
+              Delete
+            </PopoverItem>
+          </Popover>
+          {sortable && (
+            <button
+              type="button"
+              aria-label={`Drag to reorder “${previewLabel(item.text)}”`}
+              onPointerDown={onGripPointerDown}
+              className={cn(
+                'mt-0.5 inline-flex size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-xl text-fg-faint transition-[color,background-color,box-shadow,transform]',
+                'hover:bg-bg-sunk hover:text-fg-subtle active:cursor-grabbing',
+                dragging && 'cursor-grabbing bg-bg-sunk text-fg',
+              )}
+            >
+              <GripVerticalIcon size="md" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {!done && noteId && (
+        <ListItemSubNotes
+          noteId={noteId}
+          itemId={item.id}
+          notes={item.notes}
+          adding={addingNote}
+          onAdded={() => setAddingNote(false)}
+          onCancelAdd={() => setAddingNote(false)}
         />
       )}
-
-      <Checkbox
-        checked={done}
-        onChange={onToggle}
-        label={actionLabel}
-        className="mt-0.5"
-      />
-
-      <div className="min-w-0 flex-1">
-        <div
-          role="button"
-          tabIndex={0}
-          onClick={(event) => {
-            if ((event.target as HTMLElement).closest('a')) return
-            onStartEdit()
-          }}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' || event.key === ' ') {
-              event.preventDefault()
-              onStartEdit()
-            }
-          }}
-          className={cn(
-            'w-full cursor-text rounded-lg py-0.5 text-left transition-colors hover:bg-bg-sunk/80',
-            'text-fg',
-          )}
-        >
-          <LinkifiedText
-            text={item.text}
-            className="block text-[14px] font-[450] leading-[1.45]"
-          />
-        </div>
-        {(createdLabel || linkedTask || (showPinnedBadge && pinned && !done)) && (
-          <div className="mt-1 flex flex-wrap items-center gap-1.5">
-            {createdLabel && (
-              <time
-                dateTime={new Date(item.createdAt!).toISOString()}
-                className="text-[11px] leading-none text-fg-faint"
-              >
-                Added {createdLabel}
-              </time>
-            )}
-            {linkedTask && !done && (
-              <LinkChip
-                label={`Open linked task “${linkedTask.title}”`}
-                onClick={() => showDay('plan')}
-              >
-                <ListTodoIcon size="xs" aria-hidden="true" />
-                In plan
-              </LinkChip>
-            )}
-            {showPinnedBadge && pinned && !done && (
-              <span
-                data-tone="blue"
-                className="inline-flex rounded-full bg-[var(--tone-bg)] px-2 py-0.5 text-[10px] font-semibold leading-none text-[var(--tone-fg)]"
-              >
-                Pinned
-              </span>
-            )}
-          </div>
-        )}
-      </div>
-
-      <div className="flex shrink-0 items-center gap-0.5">
-        <Popover
-          open={menuOpen}
-          onClose={() => setMenuOpen(false)}
-          align="end"
-          side="top"
-          portal
-          trigger={
-            <IconButton
-              label={`Options for “${label}”`}
-              size="sm"
-              onClick={() => setMenuOpen((open) => !open)}
-              aria-haspopup="menu"
-              aria-expanded={menuOpen}
-            >
-              <EllipsisIcon size="md" />
-            </IconButton>
-          }
-        >
-          {!done && onTogglePin && (
-            <PopoverItem
-              onClick={() => {
-                setMenuOpen(false)
-                onTogglePin()
-              }}
-            >
-              <PinIcon
-                size="sm"
-                className={cn(pinned && 'text-accent')}
-                strokeWidth={pinned ? ICON_STROKE_STRONG : undefined}
-              />
-              {pinned ? 'Unpin' : 'Pin to top'}
-            </PopoverItem>
-          )}
-          {!done && onToggleImportant && (
-            <PopoverItem
-              onClick={() => {
-                setMenuOpen(false)
-                onToggleImportant()
-              }}
-            >
-              <StarIcon
-                size="sm"
-                className={cn(important && 'text-amber-600')}
-                strokeWidth={important ? ICON_STROKE_STRONG : undefined}
-              />
-              {important ? 'Remove important' : 'Mark important'}
-            </PopoverItem>
-          )}
-          {!done && onAddToToday && (
-            <PopoverItem
-              onClick={() => {
-                setMenuOpen(false)
-                onAddToToday()
-              }}
-            >
-              <ListTodoIcon size="sm" />
-              Add to today
-            </PopoverItem>
-          )}
-          {!done && onAddToTomorrow && (
-            <PopoverItem
-              onClick={() => {
-                setMenuOpen(false)
-                onAddToTomorrow()
-              }}
-            >
-              <ListTodoIcon size="sm" />
-              Add to tomorrow
-            </PopoverItem>
-          )}
-          {(!done && (onTogglePin || onToggleImportant || onAddToToday)) && (
-            <div className="my-1 h-px bg-line" />
-          )}
-          <PopoverItem
-            onClick={() => {
-              setMenuOpen(false)
-              onDelete()
-            }}
-            className="text-danger hover:bg-danger-soft"
-          >
-            <Trash2Icon size="sm" />
-            Delete
-          </PopoverItem>
-        </Popover>
-        {sortable && (
-          <button
-            type="button"
-            aria-label={`Drag to reorder “${previewLabel(item.text)}”`}
-            onPointerDown={onGripPointerDown}
-            className={cn(
-              'mt-0.5 inline-flex size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-xl text-fg-faint transition-[color,background-color,box-shadow,transform]',
-              'hover:bg-bg-sunk hover:text-fg-subtle active:cursor-grabbing',
-              dragging && 'cursor-grabbing bg-bg-sunk text-fg',
-            )}
-          >
-            <GripVerticalIcon size="md" />
-          </button>
-        )}
-      </div>
     </li>
   )
 }

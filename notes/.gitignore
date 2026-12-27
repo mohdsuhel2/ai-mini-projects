@@ -42,3 +42,4 @@ next-env.d.ts
 
 # Simply Notes
 coverage/
+deploy/.simply-notes-secrets.local

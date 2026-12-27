@@ -1,0 +1,13 @@
+# Example: run API against your existing Postgres (separate simply_notes schema).
+services:
+  simply-notes-api:
+    build: .
+    ports:
+      - '127.0.0.1:8086:8086'
+    environment:
+      SIMPLY_NOTES_JDBC_URL: jdbc:postgresql://YOUR_HOST:5432/YOUR_DB
+      SIMPLY_NOTES_DB_USER: YOUR_USER
+      SIMPLY_NOTES_DB_PASSWORD: YOUR_PASSWORD
+      SIMPLY_NOTES_JWT_SECRET: generate-a-long-random-secret-at-least-32-chars
+      SIMPLY_NOTES_CORS: https://notes.noobius.in,http://localhost:3000
+      PORT: 8086

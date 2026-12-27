@@ -17,8 +17,11 @@ import { GlobalSearchDialog } from '@/components/search/global-search-dialog'
 import { Toaster } from '@/components/common/toaster'
 import { SegmentedControl } from '@/components/common/segmented-control'
 import { PaneSkeleton } from '@/components/common/skeleton'
+import { AuthGate } from '@/components/auth/auth-gate'
+import { AuthProvider } from '@/store/auth-context'
 import { UiProvider, useUi, type Pane } from '@/store/ui-context'
 import { useHotkeys, type Hotkey } from '@/hooks/use-hotkeys'
+import { useCloudSync } from '@/hooks/use-cloud-sync'
 import { useDeployPoll } from '@/hooks/use-deploy-poll'
 import { useMounted } from '@/hooks/use-mounted'
 import { useIsWide } from '@/hooks/use-media-query'
@@ -54,6 +57,7 @@ function Workspace() {
   useRecurringRollForward()
   useAppBadge()
   useReminders(Boolean(settings.remindersEnabled))
+  useCloudSync(true)
 
   const todayCount = useMemo(
     () =>
@@ -234,8 +238,12 @@ export function SimplyNotesApp() {
   if (!mounted) return <BootSkeleton />
 
   return (
-    <UiProvider>
-      <Workspace />
-    </UiProvider>
+    <AuthProvider>
+      <AuthGate>
+        <UiProvider>
+          <Workspace />
+        </UiProvider>
+      </AuthGate>
+    </AuthProvider>
   )
 }

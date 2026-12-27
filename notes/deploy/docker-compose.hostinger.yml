@@ -1,37 +1,93 @@
 # Compose project for Hostinger's Docker Manager (VM 1387290).
 #
-# Deployed by deploy/deploy-hostinger.sh, which POSTs this file's contents to
+# Deployed by deploy/deploy-hostinger.sh, which POSTS this file's contents to
 # the Hostinger API — the same mechanism autoIntraday uses for groww-gateway.
 #
-# Why this uses `image:` and builds at start rather than `build:`
-# ---------------------------------------------------------------
-# A `build:` stanza with a git context builds cleanly with Docker locally, but
-# Hostinger's Docker Manager reported the compose_up action as a success while
-# creating no containers at all. The one project already working on this VPS
-# (groww-gateway) also avoids `build:` and clones at runtime, so this follows
-# the pattern that is known to work here rather than the one that should.
+# Services:
+#   simply-notes-db   — Postgres 16 (private on the compose network)
+#   simply-notes-api  — Spring Boot API on 127.0.0.1:8086
+#   simply-notes      — Next.js on 127.0.0.1:8085
 #
-# The build is cached against the repo's commit SHA in a named volume, so a
-# restart re-uses the existing build and only a genuine new commit pays for a
-# rebuild.
-#
-# Bound to 127.0.0.1 on purpose: the docforge nginx container (host network,
-# owns :80 and :443) is the only thing that should reach it.
+# nginx on the host (docforge) proxies:
+#   notes.noobius.in/     → :8085
+#   notes.noobius.in/api/ → :8086
 
 services:
+  simply-notes-db:
+    image: postgres:16-alpine
+    container_name: simply-notes-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: simplynotes
+      POSTGRES_USER: simplynotes
+      POSTGRES_PASSWORD: ${SIMPLY_NOTES_DB_PASSWORD}
+    volumes:
+      - notes-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U simplynotes -d simplynotes']
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  simply-notes-api:
+    image: maven:3.9.9-eclipse-temurin-21
+    container_name: simply-notes-api
+    restart: unless-stopped
+    depends_on:
+      simply-notes-db:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1:8086:8086'
+    environment:
+      SIMPLY_NOTES_JDBC_URL: jdbc:postgresql://simply-notes-db:5432/simplynotes
+      SIMPLY_NOTES_DB_USER: simplynotes
+      SIMPLY_NOTES_DB_PASSWORD: ${SIMPLY_NOTES_DB_PASSWORD}
+      SIMPLY_NOTES_JWT_SECRET: ${SIMPLY_NOTES_JWT_SECRET}
+      SIMPLY_NOTES_CORS: ${SIMPLY_NOTES_CORS:-https://notes.noobius.in}
+      PORT: '8086'
+    volumes:
+      - notes-api-build:/srv
+    command:
+      - /bin/bash
+      - -c
+      - |
+        set -eu
+        apt-get update -qq
+        apt-get install -y -qq git >/dev/null
+
+        REPO=https://github.com/mohdsuhel2/ai-mini-projects.git
+        SHA=$$(git ls-remote "$$REPO" main | cut -f1)
+        echo "api remote main is $$SHA"
+
+        if [ ! -f /srv/.built-sha ] || [ "$$(cat /srv/.built-sha)" != "$$SHA" ]; then
+          echo "building api $$SHA"
+          rm -rf /srv/app
+          git clone --depth 1 --branch main "$$REPO" /srv/app
+          cd /srv/app/notes/backend
+          mvn -q -DskipTests package
+          cp target/simply-notes-api-*.jar /srv/app.jar
+          echo "$$SHA" > /srv/.built-sha
+          echo "api build complete"
+        else
+          echo "api already built at $$SHA, starting"
+        fi
+
+        exec java -jar /srv/app.jar
+
   simply-notes:
     image: node:22-alpine
     container_name: simply-notes-web
     restart: unless-stopped
     ports:
-      - "127.0.0.1:8085:3000"
+      - '127.0.0.1:8085:3000'
     environment:
       NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-https://notes.noobius.in}
       NEXT_PUBLIC_GA_MEASUREMENT_ID: ${NEXT_PUBLIC_GA_MEASUREMENT_ID:-}
+      NEXT_PUBLIC_NOTES_API_URL: ${NEXT_PUBLIC_NOTES_API_URL:-}
       NODE_ENV: production
-      NEXT_TELEMETRY_DISABLED: "1"
+      NEXT_TELEMETRY_DISABLED: '1'
       HOSTNAME: 0.0.0.0
-      PORT: "3000"
+      PORT: '3000'
     volumes:
       - notes-build:/srv
     command:
@@ -50,17 +106,11 @@ services:
           rm -rf /srv/app
           git clone --depth 1 --branch main "$$REPO" /srv/app
           cd /srv/app/notes
-          # --include=dev is required: NODE_ENV=production is set for the
-          # server runtime, and npm honours it by skipping devDependencies —
-          # which is where Tailwind and TypeScript live, so the build fails
-          # without them.
           npm ci --include=dev --no-audit --no-fund
+          export NEXT_PUBLIC_NOTES_API_URL="$${NEXT_PUBLIC_NOTES_API_URL:-}"
           NEXT_PUBLIC_APP_BUILD_ID="$$SHA" npm run build
-          # server.js does not copy these itself.
           cp -r public .next/standalone/public
           cp -r .next/static .next/standalone/.next/static
-          # Recorded only after everything above succeeded, so a failed build
-          # never gets mistaken for a good one on the next restart.
           echo "$$SHA" > /srv/.built-sha
           echo "build complete"
         else
@@ -72,3 +122,5 @@ services:
 
 volumes:
   notes-build:
+  notes-api-build:
+  notes-pg:

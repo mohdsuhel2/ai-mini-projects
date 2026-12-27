@@ -1,0 +1,44 @@
+databaseChangeLog:
+  - changeSet:
+      id: 002-users
+      author: simply-notes
+      changes:
+        - createTable:
+            schemaName: simply_notes
+            tableName: users
+            columns:
+              - column:
+                  name: id
+                  type: UUID
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: phone
+                  type: VARCHAR(20)
+                  constraints:
+                    nullable: false
+                    unique: true
+              - column:
+                  name: password_hash
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMPTZ
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMPTZ
+                  constraints:
+                    nullable: false
+        - createIndex:
+            schemaName: simply_notes
+            tableName: users
+            indexName: idx_users_phone
+            unique: true
+            columns:
+              - column:
+                  name: phone

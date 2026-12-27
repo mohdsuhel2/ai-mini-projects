@@ -1,14 +1,17 @@
 import { db } from '@/lib/db/database'
 import { liveOnly, newId, now } from '@/lib/db/records'
 import {
+  appendSubNote,
   insertListItem,
   listItemsForSearch,
   nextListItemOrder,
   patchListItem,
   removeListItem,
+  removeSubNote,
   reorderActiveListItems,
   toggleItemPin,
   toggleItemTimestamp,
+  updateSubNote,
   UNTITLED_LIST,
   withArchivedAt,
 } from './list-note'
@@ -178,8 +181,12 @@ export async function addListItem(noteId: Id, text: string): Promise<Id> {
   return itemId
 }
 
-export async function archiveListItem(noteId: Id, itemId: Id): Promise<void> {
-  await mutateListItems(noteId, (items) => withArchivedAt(items, itemId, now()))
+export async function archiveListItem(
+  noteId: Id,
+  itemId: Id,
+  completionNote?: string | null,
+): Promise<void> {
+  await mutateListItems(noteId, (items) => withArchivedAt(items, itemId, now(), completionNote))
 }
 
 export async function restoreListItem(noteId: Id, itemId: Id): Promise<void> {
@@ -210,6 +217,31 @@ export async function updateListItemText(noteId: Id, itemId: Id, text: string): 
   const trimmed = text.trim()
   if (!trimmed) throw new Error('An item needs some text')
   await mutateListItems(noteId, (items) => patchListItem(items, itemId, { text: trimmed }))
+}
+
+export async function addListItemSubNote(noteId: Id, itemId: Id, text: string): Promise<Id> {
+  const trimmed = text.trim()
+  if (!trimmed) throw new Error('A note needs some text')
+  const subNoteId = newId()
+  await mutateListItems(noteId, (items) =>
+    appendSubNote(items, itemId, { id: subNoteId, text: trimmed, createdAt: now() }),
+  )
+  return subNoteId
+}
+
+export async function updateListItemSubNote(
+  noteId: Id,
+  itemId: Id,
+  subNoteId: Id,
+  text: string,
+): Promise<void> {
+  const trimmed = text.trim()
+  if (!trimmed) throw new Error('A note needs some text')
+  await mutateListItems(noteId, (items) => updateSubNote(items, itemId, subNoteId, trimmed))
+}
+
+export async function deleteListItemSubNote(noteId: Id, itemId: Id, subNoteId: Id): Promise<void> {
+  await mutateListItems(noteId, (items) => removeSubNote(items, itemId, subNoteId))
 }
 
 export async function deleteListItem(noteId: Id, itemId: Id): Promise<ListNoteItem | null> {
@@ -251,7 +283,11 @@ export async function duplicateNote(id: Id): Promise<Id | null> {
       ...source,
       id,
       title: copyName(source.title),
-      items: (source.items ?? []).map((item) => ({ ...item, id: newId() })),
+      items: (source.items ?? []).map((item) => ({
+        ...item,
+        id: newId(),
+        notes: (item.notes ?? []).map((entry) => ({ ...entry, id: newId() })),
+      })),
       createdAt: stamp,
       updatedAt: stamp,
       deletedAt: null,

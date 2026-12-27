@@ -1,4 +1,4 @@
-import type { Id, Instant, ListNoteItem, Note } from '@/types'
+import type { Id, Instant, ListNoteItem, ListNoteSubItem, Note } from '@/types'
 
 export const UNTITLED_LIST = 'Untitled list'
 
@@ -166,7 +166,14 @@ export function listNotePreview(note: Note, maxLen = 60): string {
 }
 
 export function listItemsForSearch(note: Note): string {
-  return (note.items ?? []).map((item) => item.text).join('\n')
+  return (note.items ?? [])
+    .flatMap((item) => [
+      item.text,
+      item.completionNote ?? '',
+      ...(item.notes ?? []).map((entry) => entry.text),
+    ])
+    .filter(Boolean)
+    .join('\n')
 }
 
 export function sortArchivedLast(items: ListNoteItem[]): ListNoteItem[] {
@@ -180,17 +187,63 @@ export function sortArchivedLast(items: ListNoteItem[]): ListNoteItem[] {
 export function patchListItem(
   items: ListNoteItem[],
   itemId: Id,
-  patch: Partial<Pick<ListNoteItem, 'text' | 'archivedAt' | 'pinnedAt' | 'importantAt' | 'order'>>,
+  patch: Partial<
+    Pick<ListNoteItem, 'text' | 'archivedAt' | 'pinnedAt' | 'importantAt' | 'order' | 'completionNote' | 'notes'>
+  >,
 ): ListNoteItem[] {
   return items.map((item) => (item.id === itemId ? { ...item, ...patch } : item))
 }
 
-export function withArchivedAt(items: ListNoteItem[], itemId: Id, archivedAt: Instant | null): ListNoteItem[] {
+export function withArchivedAt(
+  items: ListNoteItem[],
+  itemId: Id,
+  archivedAt: Instant | null,
+  completionNote?: string | null,
+): ListNoteItem[] {
   const patch =
     archivedAt != null
-      ? { archivedAt, pinnedAt: null }
-      : { archivedAt }
+      ? {
+          archivedAt,
+          pinnedAt: null,
+          completionNote: completionNote?.trim() || null,
+        }
+      : { archivedAt, completionNote: null }
   return sortArchivedLast(patchListItem(items, itemId, patch))
+}
+
+export function appendSubNote(
+  items: ListNoteItem[],
+  itemId: Id,
+  subNote: ListNoteSubItem,
+): ListNoteItem[] {
+  return items.map((item) =>
+    item.id === itemId ? { ...item, notes: [...(item.notes ?? []), subNote] } : item,
+  )
+}
+
+export function updateSubNote(
+  items: ListNoteItem[],
+  itemId: Id,
+  subNoteId: Id,
+  text: string,
+): ListNoteItem[] {
+  return items.map((item) => {
+    if (item.id !== itemId) return item
+    return {
+      ...item,
+      notes: (item.notes ?? []).map((entry) =>
+        entry.id === subNoteId ? { ...entry, text } : entry,
+      ),
+    }
+  })
+}
+
+export function removeSubNote(items: ListNoteItem[], itemId: Id, subNoteId: Id): ListNoteItem[] {
+  return items.map((item) =>
+    item.id === itemId
+      ? { ...item, notes: (item.notes ?? []).filter((entry) => entry.id !== subNoteId) }
+      : item,
+  )
 }
 
 export function toggleItemTimestamp(

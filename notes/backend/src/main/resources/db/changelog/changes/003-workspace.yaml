@@ -1,0 +1,28 @@
+databaseChangeLog:
+  - changeSet:
+      id: 003-workspace
+      author: simply-notes
+      changes:
+        - createTable:
+            schemaName: simply_notes
+            tableName: user_workspace
+            columns:
+              - column:
+                  name: user_id
+                  type: UUID
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+                    foreignKeyName: fk_workspace_user
+                    references: simply_notes.users(id)
+                    deleteCascade: true
+              - column:
+                  name: snapshot
+                  type: JSONB
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMPTZ
+                  constraints:
+                    nullable: false

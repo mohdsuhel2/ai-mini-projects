@@ -1,0 +1,7 @@
+databaseChangeLog:
+  - changeSet:
+      id: 001-create-schema
+      author: simply-notes
+      changes:
+        - sql:
+            sql: CREATE SCHEMA IF NOT EXISTS simply_notes;

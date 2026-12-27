@@ -3,10 +3,13 @@
 import { RefreshCwIcon } from '@/lib/app-icons'
 import { Button } from '@/components/common/button'
 import { refreshInstalledApp } from '@/lib/pwa/refresh-app'
+import { useAuth } from '@/store/auth-context'
 import { useUi } from '@/store/ui-context'
+import { Button as Btn } from '@/components/common/button'
 
 export function AppSection() {
   const { notify } = useUi()
+  const { cloudEnabled, user, logout } = useAuth()
 
   return (
     <section className="space-y-2.5">
@@ -25,6 +28,16 @@ export function AppSection() {
         <RefreshCwIcon size="sm" aria-hidden="true" />
         Get latest version
       </Button>
+
+      {cloudEnabled && user && (
+        <div className="mt-4 rounded-xl border border-card-line bg-bg-sunk/60 p-3">
+          <p className="text-[12.5px] font-medium text-fg">Signed in</p>
+          <p className="mt-0.5 text-[13px] text-fg-muted">{user.phoneMasked}</p>
+          <Btn size="sm" variant="ghost" className="mt-2" onClick={() => logout()}>
+            Sign out
+          </Btn>
+        </div>
+      )}
     </section>
   )
 }

@@ -1,0 +1,36 @@
+spring:
+  application:
+    name: simply-notes-api
+  datasource:
+    url: ${SIMPLY_NOTES_JDBC_URL:jdbc:postgresql://localhost:5432/postgres}
+    username: ${SIMPLY_NOTES_DB_USER:postgres}
+    password: ${SIMPLY_NOTES_DB_PASSWORD:postgres}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: simply_notes
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+    default-schema: simply_notes
+    liquibase-schema: simply_notes
+
+server:
+  port: ${PORT:8086}
+  servlet:
+    context-path: /
+
+simply-notes:
+  jwt:
+    secret: ${SIMPLY_NOTES_JWT_SECRET:change-me-in-production-use-64-chars-minimum________________}
+    expiration-hours: ${SIMPLY_NOTES_JWT_HOURS:168}
+  cors:
+    allowed-origins: ${SIMPLY_NOTES_CORS:https://notes.noobius.in,http://localhost:3000}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
