@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { AppBackdrop } from './app-backdrop'
 import { AppHeader } from './app-header'
 import { BottomNav } from './bottom-nav'
 import { SideRail } from './side-rail'
@@ -100,11 +101,12 @@ function Workspace() {
   const { pct: splitPct, rowRef: splitRow, handleProps: splitHandle } = useSplitPane()
 
   return (
-    <div className="min-h-dvh bg-bg sm:pl-[76px]">
+    <div className="relative min-h-dvh sm:pl-[92px]">
+      <AppBackdrop />
       <SideRail />
       <AppHeader />
 
-      <main className="px-4 pb-28 pt-6 sm:px-7 sm:pb-12 sm:pt-7">
+      <main className="relative z-0 px-4 pb-28 pt-6 sm:px-8 sm:pb-12 sm:pt-8">
         <FocusTimer className="mb-5" />
 
         {mode === 'notes' && <NotesPane />}
@@ -195,9 +197,9 @@ function Workspace() {
 
 function PaneHeading({ title, detail }: { title: string; detail?: string }) {
   return (
-    <div className="mb-4">
-      <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-fg">{title}</h2>
-      {detail && <p className="mt-1 text-[13px] text-fg-muted">{detail}</p>}
+    <div className="mb-5">
+      <h2 className="text-[22px] font-semibold tracking-[-0.03em] text-fg sm:text-[24px]">{title}</h2>
+      {detail && <p className="mt-1.5 max-w-md text-[13.5px] leading-relaxed text-fg-muted">{detail}</p>}
     </div>
   )
 }
@@ -209,8 +211,9 @@ function PaneHeading({ title, detail }: { title: string; detail?: string }) {
  */
 function BootSkeleton() {
   return (
-    <div className="min-h-dvh bg-bg sm:pl-[76px]">
-      <div className="fixed inset-y-0 left-0 hidden w-[76px] border-r border-line bg-surface sm:block" />
+    <div className="relative min-h-dvh sm:pl-[92px]">
+      <AppBackdrop />
+      <div className="fixed inset-y-3 left-3 hidden w-[72px] rounded-3xl border border-card-line bg-surface/80 shadow-card sm:block" />
       <div className="h-[76px] border-b border-line bg-surface" />
       <div className="px-4 pt-7 sm:px-7">
         <div className="mb-6 h-7 w-48 animate-pulse rounded-md bg-line/70" />

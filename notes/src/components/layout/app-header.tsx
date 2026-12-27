@@ -27,16 +27,16 @@ export function AppHeader() {
   const clock = new Date(now)
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-surface">
-      <div className="relative flex h-[76px] items-center gap-4 px-4 sm:px-7">
+    <header className="sn-glass sticky top-0 z-40 border-b border-line/70">
+      <div className="relative flex h-[72px] items-center gap-4 px-4 sm:px-8">
         <div className="flex min-w-0 items-center gap-2.5">
           <BrandMark className="size-7 rounded-lg sm:hidden" />
           <div className="min-w-0">
-            <p className="truncate text-[17px] font-semibold leading-tight tracking-[-0.02em] text-fg">
+            <p className="truncate text-[17px] font-semibold leading-tight tracking-[-0.03em] text-fg">
               Simply Notes
             </p>
-            <p className="mt-0.5 hidden text-[12.5px] leading-none text-fg-faint sm:block">
-              Plan less. Remember more.
+            <p className="mt-0.5 hidden text-[12px] font-medium leading-none text-fg-subtle sm:block">
+              Calm planning for everyday life
             </p>
           </div>
         </div>
@@ -58,7 +58,7 @@ export function AppHeader() {
         )}
 
         <div className="ml-auto flex items-center gap-2">
-          <p className="hidden items-center gap-2 rounded-full bg-bg-sunk px-3.5 py-2 text-[13px] font-medium text-fg-muted sm:inline-flex">
+          <p className="hidden items-center gap-2 rounded-full border border-card-line bg-surface/90 px-3.5 py-2 text-[13px] font-medium text-fg-muted shadow-card sm:inline-flex">
             <CalendarDaysIcon size="md" className="text-fg-faint" />
             {/* The date is the first thing to go when the bar gets tight: the
                 clock is the half that changes, and the one you glance up for. */}

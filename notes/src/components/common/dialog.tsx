@@ -82,7 +82,7 @@ export function Dialog({
           'flex flex-col overflow-hidden border-line bg-surface shadow-[var(--shadow-pop)]',
           'max-sm:max-h-[88dvh] max-sm:rounded-t-2xl max-sm:border-t max-sm:animate-sheet',
           'max-sm:pb-[env(safe-area-inset-bottom)]',
-          'sm:max-h-[80vh] sm:rounded-xl sm:border',
+          'sm:max-h-[80vh] sm:rounded-2xl sm:border',
         )}
       >
         {/* The handle is the affordance that says this came up from the edge

@@ -138,7 +138,7 @@ export function PlanPane() {
                 </div>
 
                 {!isCollapsed && (
-                  <div className="rounded-2xl border border-card-line bg-surface p-1">
+                  <div className="sn-panel p-1.5">
                     <AnimatePresence initial={false} mode="popLayout">
                       {group.todos.map((todo) => (
                         <motion.div

@@ -70,7 +70,7 @@ export function TodoRow({
     <div
       {...(hasHover ? {} : longPress)}
       className={cn(
-        'group relative flex items-center gap-2.5 rounded-xl px-3.5 py-2.5',
+        'group relative flex items-center gap-2.5 rounded-2xl px-3.5 py-3 transition-colors hover:bg-surface-hover/80',
         // A held finger must not also drag-select the row's text.
         !hasHover && 'select-none',
       )}

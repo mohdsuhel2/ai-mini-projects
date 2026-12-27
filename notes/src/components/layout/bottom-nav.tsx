@@ -17,7 +17,7 @@ export function BottomNav({ openCount }: { openCount: number }) {
       aria-label="Sections"
       className="fixed inset-x-0 bottom-0 z-40 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:hidden"
     >
-      <div className="mx-auto flex h-[4.25rem] max-w-lg items-center justify-between gap-0.5 rounded-2xl border border-line bg-surface/95 px-1.5 shadow-pop backdrop-blur-xl">
+      <div className="sn-glass mx-auto flex h-[4.5rem] max-w-lg items-center justify-between gap-0.5 rounded-[1.35rem] border border-card-line px-1.5 shadow-pop">
         <NavButton
           active={mode === 'day'}
           onClick={() => showDay(pane)}
@@ -43,7 +43,7 @@ export function BottomNav({ openCount }: { openCount: number }) {
               aria-label="Add"
               aria-haspopup="menu"
               aria-expanded={expanded}
-              className="grid size-12 place-items-center rounded-xl bg-accent text-accent-fg transition-transform duration-150 active:scale-95"
+              className="grid size-12 place-items-center rounded-2xl bg-accent text-accent-fg shadow-card transition-transform duration-150 active:scale-95"
             >
               <PlusIcon
                 size="xl"
@@ -95,9 +95,9 @@ function NavButton({
       onClick={onClick}
       aria-current={active ? 'page' : undefined}
       className={cn(
-        'relative flex flex-col items-center gap-0.5 rounded-2xl py-2 transition-colors duration-150',
+        'relative flex flex-col items-center gap-0.5 rounded-2xl py-2 transition-[background-color,color] duration-150',
         compact ? 'min-w-0 flex-1 px-0.5' : 'w-[4.25rem] gap-1',
-        active ? 'text-accent' : 'text-fg-subtle',
+        active ? 'bg-accent-soft text-accent' : 'text-fg-subtle',
       )}
     >
       {icon}

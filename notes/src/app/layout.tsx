@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next'
-import { Inter } from 'next/font/google'
+import { Plus_Jakarta_Sans } from 'next/font/google'
 import { SITE, SITE_URL, FAQ } from '@/lib/site'
 import { Analytics } from '@/components/system/analytics'
 import { BuildRefreshScript } from '@/components/system/build-refresh-script'
@@ -7,10 +7,10 @@ import { ServiceWorker } from '@/components/system/service-worker'
 import { ThemeScript } from '@/components/system/theme-script'
 import './globals.css'
 
-const inter = Inter({
+const jakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
   display: 'swap',
-  variable: '--font-inter',
+  variable: '--font-jakarta',
 })
 
 export const metadata: Metadata = {
@@ -62,8 +62,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: 'cover',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#FBFAF9' },
-    { media: '(prefers-color-scheme: dark)', color: '#121215' },
+    { media: '(prefers-color-scheme: light)', color: '#F2F7F4' },
+    { media: '(prefers-color-scheme: dark)', color: '#0E1211' },
   ],
 }
 
@@ -104,7 +104,7 @@ const STRUCTURED_DATA = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning className={inter.variable}>
+    <html lang="en" suppressHydrationWarning className={jakarta.variable}>
       <head>
         <ThemeScript />
         <BuildRefreshScript />

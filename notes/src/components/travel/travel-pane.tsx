@@ -521,7 +521,5 @@ const inputClass =
   'w-full rounded-xl border border-line bg-bg-sunk px-3.5 py-3 text-[15px] text-fg outline-none placeholder:text-fg-faint focus:border-accent-line focus:ring-2 focus:ring-accent-soft'
 
 function SurfaceCard({ className, children }: { className?: string; children: ReactNode }) {
-  return (
-    <div className={cn('rounded-2xl border border-line bg-surface', className)}>{children}</div>
-  )
+  return <div className={cn('sn-panel', className)}>{children}</div>
 }

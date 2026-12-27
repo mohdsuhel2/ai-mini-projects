@@ -4,34 +4,33 @@
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 /* ---------------------------------------------------------------
-   Tokens — light
-   Warm off-white ground, hairline borders, one restrained accent.
+   Tokens — light (Hormn-inspired: sage calm, clinical trust, soft depth)
    --------------------------------------------------------------- */
 :root {
-  --bg: oklch(0.995 0.0015 285);
-  --bg-sunk: oklch(0.966 0.005 285);
-  --surface: oklch(1 0 0);
-  --surface-hover: oklch(0.971 0.005 265);
-  --surface-active: oklch(0.951 0.007 265);
+  --bg: oklch(0.985 0.012 155);
+  --bg-sunk: oklch(0.958 0.018 155);
+  --surface: oklch(0.998 0.004 155);
+  --surface-hover: oklch(0.972 0.014 155);
+  --surface-active: oklch(0.948 0.02 155);
 
-  --border: oklch(0.906 0.007 265);
-  --border-strong: oklch(0.845 0.009 265);
+  --border: oklch(0.908 0.018 155);
+  --border-strong: oklch(0.84 0.024 155);
   /* Borders stay hairline by design, but a control whose outline IS the control
      (the checkbox) needs the 3:1 WCAG asks of UI boundaries. */
   --control-line: oklch(0.635 0.013 265);
 
   /* Every step in this ramp carries real text somewhere in the UI, so all four
      clear WCAG AA (4.5:1) against --bg and --surface. Measured, not estimated. */
-  --fg: oklch(0.205 0.011 265);
-  --fg-muted: oklch(0.392 0.013 265);
-  --fg-subtle: oklch(0.472 0.014 265);
-  --fg-faint: oklch(0.545 0.013 265);
+  --fg: oklch(0.22 0.028 165);
+  --fg-muted: oklch(0.42 0.028 165);
+  --fg-subtle: oklch(0.5 0.024 165);
+  --fg-faint: oklch(0.58 0.02 165);
 
-  --accent: oklch(0.558 0.188 32);
-  --accent-hover: oklch(0.5 0.178 32);
-  --accent-fg: oklch(0.995 0.006 90);
-  --accent-soft: oklch(0.966 0.03 40);
-  --accent-line: oklch(0.858 0.082 38);
+  --accent: oklch(0.46 0.1 168);
+  --accent-hover: oklch(0.4 0.095 168);
+  --accent-fg: oklch(0.99 0.01 155);
+  --accent-soft: oklch(0.94 0.035 165);
+  --accent-line: oklch(0.82 0.06 165);
 
   --success: oklch(0.518 0.145 152);
   --danger: oklch(0.492 0.196 14);
@@ -39,9 +38,10 @@
 
   /* Cards are the layout here, so their lift carries the whole depth story
      and stays deliberately shallow. */
-  --card-line: oklch(0.923 0.006 285);
-  --shadow-pop: 0 1px 1px oklch(0.25 0.02 265 / 0.05), 0 8px 24px -6px oklch(0.25 0.02 265 / 0.15),
-    0 2px 6px -2px oklch(0.25 0.02 265 / 0.08);
+  --card-line: oklch(0.93 0.016 155);
+  --shadow-card: 0 1px 2px oklch(0.28 0.04 165 / 0.04), 0 12px 32px -12px oklch(0.35 0.06 165 / 0.12);
+  --shadow-pop: 0 2px 4px oklch(0.28 0.04 165 / 0.06), 0 16px 40px -10px oklch(0.35 0.06 165 / 0.18),
+    0 0 0 1px oklch(0.99 0.01 155 / 0.6);
 
   /* Tone constants — one rule computes every category colour from a hue. */
   --tone-bg-l: 0.947;
@@ -62,34 +62,34 @@
 /* System dark, only when the user has not chosen light explicitly. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --bg: oklch(0.183 0.007 265);
-    --bg-sunk: oklch(0.152 0.006 265);
-    --surface: oklch(0.199 0.008 265);
-    --surface-hover: oklch(0.263 0.011 265);
-    --surface-active: oklch(0.293 0.012 265);
+    --bg: oklch(0.17 0.018 165);
+    --bg-sunk: oklch(0.14 0.016 165);
+    --surface: oklch(0.2 0.02 165);
+    --surface-hover: oklch(0.26 0.022 165);
+    --surface-active: oklch(0.3 0.024 165);
 
-    --border: oklch(0.304 0.011 265);
-    --border-strong: oklch(0.384 0.014 265);
-  --control-line: oklch(0.532 0.015 265);
+    --border: oklch(0.32 0.022 165);
+    --border-strong: oklch(0.4 0.026 165);
+  --control-line: oklch(0.52 0.024 165);
 
-    --fg: oklch(0.968 0.004 265);
-    --fg-muted: oklch(0.802 0.011 265);
-    --fg-subtle: oklch(0.716 0.012 265);
-    --fg-faint: oklch(0.628 0.013 265);
+    --fg: oklch(0.97 0.012 155);
+    --fg-muted: oklch(0.8 0.02 160);
+    --fg-subtle: oklch(0.72 0.022 162);
+    --fg-faint: oklch(0.62 0.02 165);
 
-    --accent: oklch(0.728 0.163 38);
-    --accent-hover: oklch(0.782 0.14 40);
-    --accent-fg: oklch(0.17 0.018 40);
-    --accent-soft: oklch(0.308 0.072 38);
-    --accent-line: oklch(0.408 0.098 38);
+    --accent: oklch(0.74 0.11 168);
+    --accent-hover: oklch(0.78 0.1 170);
+    --accent-fg: oklch(0.16 0.03 168);
+    --accent-soft: oklch(0.28 0.055 165);
+    --accent-line: oklch(0.42 0.07 168);
 
     --success: oklch(0.752 0.152 152);
     --danger: oklch(0.702 0.175 16);
     --danger-soft: oklch(0.295 0.062 16);
 
-    --card-line: oklch(0.288 0.011 265);
-  --shadow-pop: 0 1px 1px oklch(0 0 0 / 0.3), 0 12px 32px -8px oklch(0 0 0 / 0.55),
-      0 2px 8px -2px oklch(0 0 0 / 0.4);
+    --card-line: oklch(0.3 0.022 165);
+  --shadow-card: 0 2px 8px oklch(0 0 0 / 0.35);
+  --shadow-pop: 0 4px 12px oklch(0 0 0 / 0.45), 0 24px 48px -16px oklch(0 0 0 / 0.55);
 
     --tone-bg-l: 0.312;
     --tone-bg-c: 0.075;
@@ -104,34 +104,34 @@
 
 /* Explicit dark choice. */
 :root[data-theme='dark'] {
-  --bg: oklch(0.183 0.007 265);
-  --bg-sunk: oklch(0.152 0.006 265);
-  --surface: oklch(0.199 0.008 265);
-  --surface-hover: oklch(0.263 0.011 265);
-  --surface-active: oklch(0.293 0.012 265);
+  --bg: oklch(0.17 0.018 165);
+  --bg-sunk: oklch(0.14 0.016 165);
+  --surface: oklch(0.2 0.02 165);
+  --surface-hover: oklch(0.26 0.022 165);
+  --surface-active: oklch(0.3 0.024 165);
 
-  --border: oklch(0.304 0.011 265);
-  --border-strong: oklch(0.384 0.014 265);
-  --control-line: oklch(0.532 0.015 265);
+  --border: oklch(0.32 0.022 165);
+  --border-strong: oklch(0.4 0.026 165);
+  --control-line: oklch(0.52 0.024 165);
 
-  --fg: oklch(0.968 0.004 265);
-  --fg-muted: oklch(0.802 0.011 265);
-  --fg-subtle: oklch(0.716 0.012 265);
-  --fg-faint: oklch(0.628 0.013 265);
+  --fg: oklch(0.97 0.012 155);
+  --fg-muted: oklch(0.8 0.02 160);
+  --fg-subtle: oklch(0.72 0.022 162);
+  --fg-faint: oklch(0.62 0.02 165);
 
-  --accent: oklch(0.728 0.163 38);
-  --accent-hover: oklch(0.782 0.14 40);
-  --accent-fg: oklch(0.17 0.018 40);
-  --accent-soft: oklch(0.308 0.072 38);
-  --accent-line: oklch(0.408 0.098 38);
+  --accent: oklch(0.74 0.11 168);
+  --accent-hover: oklch(0.78 0.1 170);
+  --accent-fg: oklch(0.16 0.03 168);
+  --accent-soft: oklch(0.28 0.055 165);
+  --accent-line: oklch(0.42 0.07 168);
 
   --success: oklch(0.752 0.152 152);
   --danger: oklch(0.702 0.175 16);
   --danger-soft: oklch(0.295 0.062 16);
 
-  --card-line: oklch(0.288 0.011 265);
-  --shadow-pop: 0 1px 1px oklch(0 0 0 / 0.3), 0 12px 32px -8px oklch(0 0 0 / 0.55),
-    0 2px 8px -2px oklch(0 0 0 / 0.4);
+  --card-line: oklch(0.3 0.022 165);
+  --shadow-card: 0 2px 8px oklch(0 0 0 / 0.35);
+  --shadow-pop: 0 4px 12px oklch(0 0 0 / 0.45), 0 24px 48px -16px oklch(0 0 0 / 0.55);
 
   --tone-bg-l: 0.312;
   --tone-bg-c: 0.075;
@@ -184,14 +184,15 @@
   --color-tone-solid: var(--tone-solid);
   --color-tone-solid-fg: var(--tone-solid-fg);
 
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 
-  --radius-sm: 5px;
-  --radius-md: 7px;
-  --radius-lg: 9px;
-  --radius-xl: 11px;
-  --radius-2xl: 13px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
 
+  --shadow-card: var(--shadow-card);
   --shadow-pop: var(--shadow-pop);
 
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
@@ -291,10 +292,71 @@
     scrollbar-width: none;
   }
 
-  /* Fades a scrollable row's edges instead of drawing a hard cut. */
   .edge-fade-x {
     mask-image: linear-gradient(to right, transparent, black 12px, black calc(100% - 12px), transparent);
   }
+
+  .sn-glass {
+    background: color-mix(in oklch, var(--surface) 78%, transparent);
+    backdrop-filter: blur(16px) saturate(1.15);
+    -webkit-backdrop-filter: blur(16px) saturate(1.15);
+  }
+
+  .sn-panel {
+    border-radius: var(--radius-2xl);
+    border: 1px solid var(--card-line);
+    background: color-mix(in oklch, var(--surface) 94%, var(--bg) 6%);
+    box-shadow: var(--shadow-card);
+  }
+}
+
+.sn-backdrop {
+  background: var(--bg);
+}
+
+.sn-backdrop-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(72px);
+  opacity: 0.55;
+}
+
+.sn-backdrop-orb-a {
+  width: min(520px, 90vw);
+  height: min(420px, 70vh);
+  left: -12%;
+  top: -8%;
+  background: oklch(0.88 0.06 168 / 0.45);
+}
+
+.sn-backdrop-orb-b {
+  width: min(440px, 80vw);
+  height: min(360px, 55vh);
+  right: -8%;
+  top: 4%;
+  background: oklch(0.92 0.04 200 / 0.35);
+}
+
+:root[data-theme='dark'] .sn-backdrop-orb-a,
+:root:not([data-theme='light']):not([data-theme]) .sn-backdrop-orb-a {
+  background: oklch(0.32 0.08 168 / 0.35);
+  opacity: 0.4;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .sn-backdrop-orb-a {
+    background: oklch(0.32 0.08 168 / 0.35);
+    opacity: 0.4;
+  }
+  :root:not([data-theme='light']) .sn-backdrop-orb-b {
+    background: oklch(0.28 0.06 220 / 0.25);
+    opacity: 0.35;
+  }
+}
+
+:root[data-theme='dark'] .sn-backdrop-orb-b {
+  background: oklch(0.28 0.06 220 / 0.25);
+  opacity: 0.35;
 }
 
 /* The panel animates from the dialog's [open] state; the panel itself never
