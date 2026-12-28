@@ -1,6 +1,6 @@
 # DBeaver → Simply Notes Postgres (VPS)
 
-Credentials are in `deploy/.simply-notes-secrets.local` (`SIMPLY_NOTES_DB_PASSWORD`).
+DB password matches other VPS apps (clickdesk / litra): **`Lehus@12345`** unless you override `SIMPLY_NOTES_DB_PASSWORD`. JWT stays in `deploy/.simply-notes-secrets.local`.
 
 | Field | Value |
 |-------|--------|
@@ -31,7 +31,7 @@ On the VPS, reset the password to match `.simply-notes-secrets.local`:
 
 ```bash
 docker exec -u postgres simply-notes-db psql -d simplynotes -c \
-  "ALTER USER simplynotes WITH PASSWORD 'YOUR_PASSWORD_FROM_SECRETS_FILE';"
+  "ALTER USER simplynotes WITH PASSWORD 'Lehus@12345';"
 ```
 
 After connect: `SET search_path TO simply_notes;` or expand that schema in the tree.

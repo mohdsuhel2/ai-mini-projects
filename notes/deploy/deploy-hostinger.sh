@@ -29,15 +29,17 @@ if [[ -f "$SECRETS_FILE" ]]; then
   set +a
 fi
 
-if [[ -z "${SIMPLY_NOTES_DB_PASSWORD:-}" ]]; then
-  SIMPLY_NOTES_DB_PASSWORD="$(python3 -c "import secrets; print(secrets.token_urlsafe(24))")"
-  SIMPLY_NOTES_JWT_SECRET="${SIMPLY_NOTES_JWT_SECRET:-$(python3 -c "import secrets; print(secrets.token_hex(32))")}"
+# Same VPS Postgres convention as clickdesk / litra (override with env if needed).
+SIMPLY_NOTES_DB_PASSWORD="${SIMPLY_NOTES_DB_PASSWORD:-Lehus@12345}"
+
+if [[ -z "${SIMPLY_NOTES_JWT_SECRET:-}" ]]; then
+  SIMPLY_NOTES_JWT_SECRET="$(python3 -c "import secrets; print(secrets.token_hex(32))")"
   {
     echo "SIMPLY_NOTES_DB_PASSWORD=$SIMPLY_NOTES_DB_PASSWORD"
     echo "SIMPLY_NOTES_JWT_SECRET=$SIMPLY_NOTES_JWT_SECRET"
   } > "$SECRETS_FILE"
   chmod 600 "$SECRETS_FILE"
-  echo "==> Wrote new API secrets to $SECRETS_FILE (back this file up)."
+  echo "==> Wrote JWT secret to $SECRETS_FILE (DB password uses VPS default)."
 fi
 
 : "${SIMPLY_NOTES_JWT_SECRET:?Set SIMPLY_NOTES_JWT_SECRET in $SECRETS_FILE}"
