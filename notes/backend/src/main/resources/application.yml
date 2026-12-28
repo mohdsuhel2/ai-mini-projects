@@ -15,7 +15,6 @@ spring:
   liquibase:
     change-log: classpath:db/changelog/db.changelog-master.yaml
     default-schema: simply_notes
-    liquibase-schema: simply_notes
 
 server:
   port: ${PORT:8086}
