@@ -32,6 +32,40 @@ services:
     ports:
       - '127.0.0.1:5433:5432'
 
+  # Postgres only applies POSTGRES_PASSWORD on first volume init; align role on redeploy.
+  simply-notes-db-password-sync:
+    image: postgres:16-alpine
+    container_name: simply-notes-db-password-sync
+    depends_on:
+      simply-notes-db:
+        condition: service_healthy
+    environment:
+      PGHOST: simply-notes-db
+      PGUSER: simplynotes
+      PGDATABASE: simplynotes
+      TARGET_PASSWORD: ${SIMPLY_NOTES_DB_PASSWORD}
+      LEGACY_PASSWORD: ${SIMPLY_NOTES_DB_LEGACY_PASSWORD:-}
+    restart: 'no'
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        can_connect() {
+          PGPASSWORD="$$1" psql -v ON_ERROR_STOP=1 -c "SELECT 1" >/dev/null 2>&1
+        }
+        if can_connect "$$TARGET_PASSWORD"; then
+          echo "DB already accepts SIMPLY_NOTES_DB_PASSWORD"
+          exit 0
+        fi
+        if [ -n "$$LEGACY_PASSWORD" ] && can_connect "$$LEGACY_PASSWORD"; then
+          echo "Migrating DB role password to SIMPLY_NOTES_DB_PASSWORD"
+          PGPASSWORD="$$LEGACY_PASSWORD" psql -v ON_ERROR_STOP=1 \
+            -c "ALTER USER simplynotes WITH PASSWORD '$$TARGET_PASSWORD';"
+          exit 0
+        fi
+        echo "Cannot connect with target or legacy password"
+        exit 1
+
   simply-notes-api:
     image: maven:3.9.9-eclipse-temurin-21
     container_name: simply-notes-api
@@ -39,6 +73,8 @@ services:
     depends_on:
       simply-notes-db:
         condition: service_healthy
+      simply-notes-db-password-sync:
+        condition: service_completed_successfully
     ports:
       - '127.0.0.1:8086:8086'
     environment:

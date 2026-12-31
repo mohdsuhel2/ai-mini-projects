@@ -44,6 +44,7 @@ fi
 
 : "${SIMPLY_NOTES_JWT_SECRET:?Set SIMPLY_NOTES_JWT_SECRET in $SECRETS_FILE}"
 export SIMPLY_NOTES_DB_PASSWORD SIMPLY_NOTES_JWT_SECRET
+export SIMPLY_NOTES_DB_LEGACY_PASSWORD="${SIMPLY_NOTES_DB_LEGACY_PASSWORD:-}"
 
 if [[ -z "${HOSTINGER_API_TOKEN:-}" ]]; then
   HOSTINGER_API_TOKEN="$(python3 -c "import json,os; print(json.load(open(os.path.expanduser('~/.cursor/mcp.json')))['mcpServers']['hostinger-api']['env']['HOSTINGER_API_TOKEN'])")"
@@ -84,6 +85,9 @@ lines = [
     f"SIMPLY_NOTES_JWT_SECRET={os.environ['SIMPLY_NOTES_JWT_SECRET']}",
     "SIMPLY_NOTES_CORS=" + site_url,
 ]
+legacy = os.environ.get("SIMPLY_NOTES_DB_LEGACY_PASSWORD", "").strip()
+if legacy:
+    lines.append(f"SIMPLY_NOTES_DB_LEGACY_PASSWORD={legacy}")
 payload = {
     "project_name": project,
     "content": compose,
@@ -113,8 +117,30 @@ except urllib.error.HTTPError as e:
 PY
 
 echo
-echo "Deployed simply-notes stack. If /api is new, also run:"
-echo "  ./deploy/redeploy-docforge.sh"
+echo "==> Ensuring docforge (nginx/TLS) is up"
+TOKEN="${HOSTINGER_API_TOKEN}" python3 - "$VM_ID" <<'PY' || true
+import json, os, sys, urllib.request
+vm_id = sys.argv[1]
+req = urllib.request.Request(
+    f"https://developers.hostinger.com/api/vps/v1/virtual-machines/{vm_id}/docker/docforge/start",
+    data=json.dumps({"project_name": "docforge"}).encode(),
+    headers={
+        "Authorization": f"Bearer {os.environ['HOSTINGER_API_TOKEN']}",
+        "Content-Type": "application/json",
+        "User-Agent": "Mozilla/5.0",
+        "Accept": "application/json",
+    },
+    method="POST",
+)
+try:
+    with urllib.request.urlopen(req, timeout=120) as resp:
+        print("    docforge start:", resp.read().decode()[:200])
+except Exception as e:
+    print("    docforge start skipped:", e)
+PY
+
+echo
+echo "Deployed simply-notes stack."
 echo
 echo "Smoke checks:"
 echo "  curl -sS -o /dev/null -w '%{http_code}' https://notes.noobius.in/api/actuator/health"
