@@ -36,7 +36,20 @@ stop_nginx() {
 }
 
 if [ -f "${CERT_DIR}/fullchain.pem" ]; then
-  certbot renew --quiet --webroot -w "$WEBROOT" || true
+  echo "Checking TLS certificate for ${DOMAIN}..."
+  use_http_config
+  start_nginx_bg
+  if ! openssl x509 -checkend 0 -noout -in "${CERT_DIR}/fullchain.pem" 2>/dev/null; then
+    echo "Certificate expired or invalid; renewing..."
+    certbot renew --webroot -w "$WEBROOT" --force-renewal --non-interactive \
+      || certbot certonly --webroot -w "$WEBROOT" --force-renewal \
+        -d noobius.in -d www.noobius.in -d bill-receipt.noobius.in -d notes.noobius.in \
+        --email "$CERT_EMAIL" --agree-tos --non-interactive --no-eff-email \
+      || true
+  else
+    certbot renew --webroot -w "$WEBROOT" --non-interactive || true
+  fi
+  stop_nginx
 fi
 
 if [ ! -f "${CERT_DIR}/fullchain.pem" ]; then
