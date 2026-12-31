@@ -53,7 +53,12 @@ services:
         can_connect() {
           PGPASSWORD="$$1" psql -v ON_ERROR_STOP=1 -c "SELECT 1" >/dev/null 2>&1
         }
+        bootstrap_schema() {
+          PGPASSWORD="$$1" psql -v ON_ERROR_STOP=1 \
+            -c "CREATE SCHEMA IF NOT EXISTS simply_notes;"
+        }
         if can_connect "$$TARGET_PASSWORD"; then
+          bootstrap_schema "$$TARGET_PASSWORD"
           echo "DB already accepts SIMPLY_NOTES_DB_PASSWORD"
           exit 0
         fi
@@ -61,6 +66,7 @@ services:
           echo "Migrating DB role password to SIMPLY_NOTES_DB_PASSWORD"
           PGPASSWORD="$$LEGACY_PASSWORD" psql -v ON_ERROR_STOP=1 \
             -c "ALTER USER simplynotes WITH PASSWORD '$$TARGET_PASSWORD';"
+          bootstrap_schema "$$TARGET_PASSWORD"
           exit 0
         fi
         echo "Cannot connect with target or legacy password"

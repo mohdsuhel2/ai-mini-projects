@@ -14,7 +14,8 @@ spring:
         default_schema: simply_notes
   liquibase:
     change-log: classpath:db/changelog/db.changelog-master.yaml
-    default-schema: simply_notes
+    # Tracking tables live in public; 001-create-schema runs before app tables.
+    liquibase-schema: public
 
 server:
   port: ${PORT:8086}
