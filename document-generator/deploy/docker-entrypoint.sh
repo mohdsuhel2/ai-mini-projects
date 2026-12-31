@@ -1,4 +1,5 @@
 #!/bin/sh
+# Certbot can fail without aborting nginx — HTTPS must come back even if renew is delayed.
 set -e
 
 DOMAIN="noobius.in"
@@ -39,16 +40,18 @@ if [ -f "${CERT_DIR}/fullchain.pem" ]; then
   echo "Checking TLS certificate for ${DOMAIN}..."
   use_http_config
   start_nginx_bg
+  set +e
   if ! openssl x509 -checkend 0 -noout -in "${CERT_DIR}/fullchain.pem" 2>/dev/null; then
     echo "Certificate expired or invalid; renewing..."
-    certbot renew --webroot -w "$WEBROOT" --force-renewal --non-interactive \
-      || certbot certonly --webroot -w "$WEBROOT" --force-renewal \
-        -d noobius.in -d www.noobius.in -d bill-receipt.noobius.in -d notes.noobius.in \
-        --email "$CERT_EMAIL" --agree-tos --non-interactive --no-eff-email \
-      || true
+    certbot certonly --webroot -w "$WEBROOT" --force-renewal \
+      -d noobius.in -d www.noobius.in -d bill-receipt.noobius.in -d notes.noobius.in \
+      --email "$CERT_EMAIL" --agree-tos --non-interactive --no-eff-email
+    echo "certbot exit=$?"
   else
-    certbot renew --webroot -w "$WEBROOT" --non-interactive || true
+    certbot renew --webroot -w "$WEBROOT" --non-interactive
+    echo "certbot renew exit=$?"
   fi
+  set -e
   stop_nginx
 fi
 
