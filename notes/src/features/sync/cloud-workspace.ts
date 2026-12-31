@@ -12,10 +12,12 @@ function isBrowserOnline(): boolean {
   return navigator.onLine !== false
 }
 
-export async function pullWorkspaceIntoLocalDb(): Promise<void> {
+async function fetchWorkspaceFromCloud(): Promise<BackupFile> {
   const base = notesApiBaseUrl()
   const token = getAccessToken()
-  if (!base || !token) return
+  if (!base || !token) {
+    throw new Error('Cloud sync is not configured')
+  }
 
   const response = await fetch(`${base}/api/v1/workspace`, {
     headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
@@ -25,7 +27,7 @@ export async function pullWorkspaceIntoLocalDb(): Promise<void> {
   }
 
   const body = (await response.json()) as { data: BackupFile['data']; updatedAt: number }
-  const backup: BackupFile = {
+  return {
     format: 'simply-notes-backup',
     version: 3,
     exportedAt: new Date(body.updatedAt).toISOString(),
@@ -42,8 +44,27 @@ export async function pullWorkspaceIntoLocalDb(): Promise<void> {
       tripExpenses: body.data.tripExpenses ?? [],
     },
   }
+}
 
-  await importBackup(backup, 'merge')
+function notifyWorkspaceSynced(): void {
+  if (typeof window === 'undefined') return
+  window.dispatchEvent(new CustomEvent('simply-notes:workspace-synced'))
+}
+
+/** Merge server data into IndexedDB (multi-device: prefer newest per record). */
+export async function pullWorkspaceIntoLocalDb(): Promise<void> {
+  if (!isCloudSyncEnabled() || !getAccessToken()) return
+  await importBackup(await fetchWorkspaceFromCloud(), 'merge')
+}
+
+/**
+ * Replace local workspace tables with the server copy.
+ * Used after a successful upload so browser storage is not a second source of truth.
+ */
+export async function pullWorkspaceReplaceLocal(): Promise<void> {
+  if (!isCloudSyncEnabled() || !getAccessToken()) return
+  await importBackup(await fetchWorkspaceFromCloud(), 'replace')
+  notifyWorkspaceSynced()
 }
 
 export async function pushLocalWorkspaceToCloud(): Promise<void> {
@@ -69,17 +90,20 @@ export async function pushLocalWorkspaceToCloud(): Promise<void> {
     markPendingCloudSync()
     throw new Error('Could not save to the server')
   }
+
   clearPendingCloudSync()
+  await pullWorkspaceReplaceLocal()
 }
 
-/** After sign-in: merge server into IndexedDB, then upload the merged workspace (includes existing local data). */
+/**
+ * After sign-in: upload everything in IndexedDB, then drop the local copy in favour of the DB.
+ */
 export async function reconcileWorkspaceAfterAuth(): Promise<void> {
   if (!isCloudSyncEnabled() || !getAccessToken()) return
   if (!isBrowserOnline()) {
     markPendingCloudSync()
     return
   }
-  await pullWorkspaceIntoLocalDb()
   await pushLocalWorkspaceToCloud()
 }
 
